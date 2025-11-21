@@ -144,6 +144,15 @@ class ReprPrinter(Printer):
     def _print_list(self, expr):
         return "[%s]" % self.reprify(expr, ", ")
 
+    def _print_dict(self, expr):
+        items = ["%s: %s" % (self._print(k), self._print(v)) for k, v in expr.items()]
+        return "{%s}" % ", ".join(items)
+
+    def _print_set(self, expr):
+        if len(expr) == 0:
+            return "set()"
+        return "{%s}" % self.reprify(expr, ", ")
+
     def _print_MatrixBase(self, expr):
         # special case for some empty matrices
         if (expr.rows == 0) ^ (expr.cols == 0):

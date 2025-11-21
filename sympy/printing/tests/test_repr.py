@@ -99,6 +99,21 @@ def test_list():
     sT([x, Integer(4)], "[Symbol('x'), Integer(4)]")
 
 
+def test_dict():
+    sT({x: y}, "{Symbol('x'): Symbol('y')}")
+    sT({x: Integer(4)}, "{Symbol('x'): Integer(4)}")
+    sT({}, "{}")
+
+
+def test_set():
+    # Note: set order is not guaranteed, so we need to check both possibilities
+    result = srepr({x, y})
+    assert result in ("{Symbol('x'), Symbol('y')}", "{Symbol('y'), Symbol('x')}")
+    assert eval(result, ENV) == {x, y}
+    
+    sT(set(), "set()")
+
+
 def test_Matrix():
     for cls, name in [(Matrix, "MutableDenseMatrix"), (ImmutableDenseMatrix, "ImmutableDenseMatrix")]:
         sT(cls([[x**+1, 1], [y, x + y]]),
