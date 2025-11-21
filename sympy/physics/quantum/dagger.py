@@ -4,6 +4,7 @@ from __future__ import print_function, division
 
 from sympy.core import Expr
 from sympy.functions.elementary.complexes import adjoint
+from sympy import Mul
 
 __all__ = [
     'Dagger'
@@ -84,6 +85,24 @@ class Dagger(adjoint):
         if obj is not None:
             return obj
         return Expr.__new__(cls, arg)
+
+    def __mul__(self, other):
+        # Import here to avoid circular imports
+        from sympy.physics.quantum.operator import IdentityOperator
+        
+        if isinstance(other, IdentityOperator):
+            return self
+        
+        return Mul(self, other)
+
+    def __rmul__(self, other):
+        # Import here to avoid circular imports
+        from sympy.physics.quantum.operator import IdentityOperator
+        
+        if isinstance(other, IdentityOperator):
+            return self
+        
+        return Mul(other, self)
 
 adjoint.__name__ = "Dagger"
 adjoint._sympyrepr = lambda a, b: "Dagger(%s)" % b._print(a.args[0])

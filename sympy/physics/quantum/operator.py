@@ -16,6 +16,7 @@ from sympy.printing.pretty.stringpict import prettyForm
 from sympy.physics.quantum.dagger import Dagger
 from sympy.physics.quantum.qexpr import QExpr, dispatch_method
 from sympy.matrices import eye
+from sympy.functions.elementary.complexes import adjoint
 
 __all__ = [
     'Operator',
@@ -183,6 +184,13 @@ class Operator(QExpr):
 
         return Mul(self, other)
 
+    def __rmul__(self, other):
+
+        if isinstance(other, IdentityOperator):
+            return self
+
+        return Mul(other, self)
+
 
 class HermitianOperator(Operator):
     """A Hermitian operator that satisfies H == Dagger(H).
@@ -307,10 +315,17 @@ class IdentityOperator(Operator):
 
     def __mul__(self, other):
 
-        if isinstance(other, Operator):
+        if isinstance(other, (Operator, adjoint)):
             return other
 
         return Mul(self, other)
+
+    def __rmul__(self, other):
+
+        if isinstance(other, (Operator, adjoint)):
+            return other
+
+        return Mul(other, self)
 
     def _represent_default_basis(self, **options):
         if not self.N or self.N == oo:
