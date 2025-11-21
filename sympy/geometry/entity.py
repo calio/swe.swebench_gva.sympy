@@ -68,6 +68,8 @@ class GeometryEntity(Basic):
 
     """
 
+    _op_priority = 11.0
+
     def __cmp__(self, other):
         """Comparison of two GeometryEntities."""
         n1 = self.__class__.__name__
@@ -139,7 +141,7 @@ class GeometryEntity(Basic):
 
     def __rmul__(self, a):
         """Implementation of reverse multiplication method."""
-        return a.__mul__(self)
+        return self.__mul__(a)
 
     def __rsub__(self, a):
         """Implementation of reverse subtraction method."""
