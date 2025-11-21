@@ -1,0 +1,13 @@
+diff --git a/sympy/printing/pretty/pretty_symbology.py b/sympy/printing/pretty/pretty_symbology.py
+index 3f7c4a2dc7..830127fcef 100644
+--- a/sympy/printing/pretty/pretty_symbology.py
++++ b/sympy/printing/pretty/pretty_symbology.py
+@@ -176,7 +176,7 @@ def xstr(*args):
+ sup = {}    # symb -> superscript symbol
+ 
+ # latin subscripts
+-for l in 'aeioruvxhklmnpst':
++for l in 'aeioruvxhklmnpstj':
+     sub[l] = LSUB(l)
+ 
+ for l in 'in':
