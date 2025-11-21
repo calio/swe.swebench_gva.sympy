@@ -328,6 +328,29 @@ def test_implemented_function_evalf():
     del f._imp_     # XXX: due to caching _imp_ would influence all other tests
 
 
+def test_implemented_function_evalf_composition():
+    from sympy.utilities.lambdify import implemented_function
+    # Test composition of implemented functions
+    f = implemented_function('f', lambda x: x ** 2)
+    g = implemented_function('g', lambda x: 2 * x)
+    
+    # Test basic evaluation
+    assert f(2).evalf() == 4
+    assert g(2).evalf() == 4
+    
+    # Test composition - this was the bug
+    assert f(g(2)).evalf() == 16
+    
+    # Test with more complex composition
+    h = implemented_function('h', lambda x: x + 1)
+    assert h(f(2)).evalf() == 5
+    assert f(h(g(2))).evalf() == 25
+    
+    del f._imp_
+    del g._imp_
+    del h._imp_
+
+
 def test_evaluate_false():
     for no in [0, False]:
         assert Add(3, 2, evaluate=no).is_Add

@@ -507,7 +507,9 @@ class Function(Application, Expr):
             func = getattr(mpmath, fname)
         except (AttributeError, KeyError):
             try:
-                return Float(self._imp_(*self.args), prec)
+                # Recursively evaluate arguments before passing to _imp_
+                args = [arg._evalf(prec) for arg in self.args]
+                return Float(self._imp_(*args), prec)
             except (AttributeError, TypeError, ValueError):
                 return
 

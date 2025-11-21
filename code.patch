@@ -1,0 +1,80 @@
+diff --git a/sympy/core/basic.py b/sympy/core/basic.py
+index 2135089542..e605b2a797 100644
+--- a/sympy/core/basic.py
++++ b/sympy/core/basic.py
+@@ -1,6 +1,9 @@
+ """Base class for all the objects in SymPy"""
+ from __future__ import print_function, division
+-from collections import Mapping
++try:
++    from collections.abc import Mapping
++except ImportError:
++    from collections import Mapping
+ 
+ from .assumptions import BasicMeta, ManagedProperties
+ from .cache import cacheit
+diff --git a/sympy/core/function.py b/sympy/core/function.py
+index 1b8005e1d2..49b74d7e3a 100644
+--- a/sympy/core/function.py
++++ b/sympy/core/function.py
+@@ -507,7 +507,9 @@ def _eval_evalf(self, prec):
+             func = getattr(mpmath, fname)
+         except (AttributeError, KeyError):
+             try:
+-                return Float(self._imp_(*self.args), prec)
++                # Recursively evaluate arguments before passing to _imp_
++                args = [arg._evalf(prec) for arg in self.args]
++                return Float(self._imp_(*args), prec)
+             except (AttributeError, TypeError, ValueError):
+                 return
+ 
+diff --git a/sympy/core/tests/test_evalf.py b/sympy/core/tests/test_evalf.py
+index 1d63f9ea93..3e2fe6fa11 100644
+--- a/sympy/core/tests/test_evalf.py
++++ b/sympy/core/tests/test_evalf.py
+@@ -328,6 +328,29 @@ def test_implemented_function_evalf():
+     del f._imp_     # XXX: due to caching _imp_ would influence all other tests
+ 
+ 
++def test_implemented_function_evalf_composition():
++    from sympy.utilities.lambdify import implemented_function
++    # Test composition of implemented functions
++    f = implemented_function('f', lambda x: x ** 2)
++    g = implemented_function('g', lambda x: 2 * x)
++    
++    # Test basic evaluation
++    assert f(2).evalf() == 4
++    assert g(2).evalf() == 4
++    
++    # Test composition - this was the bug
++    assert f(g(2)).evalf() == 16
++    
++    # Test with more complex composition
++    h = implemented_function('h', lambda x: x + 1)
++    assert h(f(2)).evalf() == 5
++    assert f(h(g(2))).evalf() == 25
++    
++    del f._imp_
++    del g._imp_
++    del h._imp_
++
++
+ def test_evaluate_false():
+     for no in [0, False]:
+         assert Add(3, 2, evaluate=no).is_Add
+diff --git a/sympy/plotting/plot.py b/sympy/plotting/plot.py
+index 664602d6ba..87b607fc88 100644
+--- a/sympy/plotting/plot.py
++++ b/sympy/plotting/plot.py
+@@ -25,7 +25,10 @@
+ from __future__ import print_function, division
+ 
+ import inspect
+-from collections import Callable
++try:
++    from collections.abc import Callable
++except ImportError:
++    from collections import Callable
+ import warnings
+ import sys
+ 
