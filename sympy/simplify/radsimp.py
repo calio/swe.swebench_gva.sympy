@@ -1077,6 +1077,9 @@ def split_surds(expr):
     coeff_muls = [x.as_coeff_Mul() for x in args]
     surds = [x[1]**2 for x in coeff_muls if x[1].is_Pow]
     surds.sort(key=default_sort_key)
+    if not surds:
+        # If there are no surds, return the expression as is
+        return S.One, S.Zero, expr
     g, b1, b2 = _split_gcd(*surds)
     g2 = g
     if not b2 and len(b1) >= 2:
@@ -1113,6 +1116,8 @@ def _split_gcd(*a):
     >>> _split_gcd(55, 35, 22, 14, 77, 10)
     (5, [55, 35, 10], [22, 14, 77])
     """
+    if not a:
+        return S.One, [], []
     g = a[0]
     b1 = [g]
     b2 = []

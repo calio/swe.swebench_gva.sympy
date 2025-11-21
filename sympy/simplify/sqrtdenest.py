@@ -285,6 +285,9 @@ def _sqrtdenest_rec(expr):
     if expr.base < 0:
         return sqrt(-1)*_sqrtdenest_rec(sqrt(-expr.base))
     g, a, b = split_surds(expr.base)
+    # If b is the original expression (no surds were found), we cannot denest
+    if b == expr.base and a == S.Zero:
+        raise SqrtdenestStopIteration
     a = a*sqrt(g)
     if a < b:
         a, b = b, a
