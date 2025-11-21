@@ -1,0 +1,227 @@
+diff --git a/sympy/core/basic.py b/sympy/core/basic.py
+index a1bf92bde1..5c0c36e9f3 100644
+--- a/sympy/core/basic.py
++++ b/sympy/core/basic.py
+@@ -1,6 +1,10 @@
+ """Base class for all the objects in SymPy"""
+ from __future__ import print_function, division
+-from collections import Mapping, defaultdict
++try:
++    from collections.abc import Mapping
++except ImportError:
++    from collections import Mapping
++from collections import defaultdict
+ from itertools import chain
+ 
+ from .assumptions import BasicMeta, ManagedProperties
+diff --git a/sympy/core/containers.py b/sympy/core/containers.py
+index 15abd93e3a..db25b47319 100644
+--- a/sympy/core/containers.py
++++ b/sympy/core/containers.py
+@@ -14,6 +14,10 @@
+ from sympy.utilities.iterables import iterable
+ 
+ import collections
++try:
++    from collections.abc import MutableSet
++except ImportError:
++    from collections import MutableSet
+ 
+ 
+ class Tuple(Basic):
+@@ -268,7 +272,7 @@ def _sorted_args(self):
+         return tuple(sorted(self.args, key=default_sort_key))
+ 
+ 
+-class OrderedSet(collections.MutableSet):
++class OrderedSet(MutableSet):
+     def __init__(self, iterable=None):
+         if iterable:
+             self.map = collections.OrderedDict((item, None) for item in iterable)
+diff --git a/sympy/core/function.py b/sympy/core/function.py
+index 28d675fc77..d884cf6115 100644
+--- a/sympy/core/function.py
++++ b/sympy/core/function.py
+@@ -59,6 +59,10 @@
+ 
+ import inspect
+ import collections
++try:
++    from collections.abc import Iterable
++except ImportError:
++    from collections import Iterable
+ 
+ def _coeff_isneg(a):
+     """Return True if the leading Number is negative.
+@@ -1238,7 +1242,7 @@ def __new__(cls, expr, *variables, **kwargs):
+             if unhandled_non_symbol:
+                 obj = None
+             else:
+-                if isinstance(v, (collections.Iterable, Tuple, MatrixCommon, NDimArray)):
++                if isinstance(v, (Iterable, Tuple, MatrixCommon, NDimArray)):
+                     # Treat derivatives by arrays/matrices as much as symbols.
+                     is_symbol = True
+                 if not is_symbol:
+@@ -1303,7 +1307,7 @@ def _helper_apply_n_times(expr, s, n, func):
+         # Case 1. is handled by `_eval_derivative` of `NDimArray`.
+         # Case 4., i.e. pair (x=scalar, y=scalar) should be passed to
+         # x._eval_derivative(y).
+-        if isinstance(s, (collections.Iterable, Tuple, MatrixCommon, NDimArray)):
++        if isinstance(s, (Iterable, Tuple, MatrixCommon, NDimArray)):
+             from sympy import derive_by_array
+             func = derive_by_array
+ 
+diff --git a/sympy/matrices/common.py b/sympy/matrices/common.py
+index 54c418e01f..f5a45ed39b 100644
+--- a/sympy/matrices/common.py
++++ b/sympy/matrices/common.py
+@@ -7,6 +7,10 @@
+ from __future__ import print_function, division
+ 
+ import collections
++try:
++    from collections.abc import Iterable
++except ImportError:
++    from collections import Iterable
+ from sympy.core.add import Add
+ from sympy.core.basic import Basic, Atom
+ from sympy.core.expr import Expr
+@@ -2023,7 +2027,7 @@ def __mul__(self, other):
+             return MatrixArithmetic._eval_matrix_mul(self, other)
+ 
+         # if 'other' is not iterable then scalar multiplication.
+-        if not isinstance(other, collections.Iterable):
++        if not isinstance(other, Iterable):
+             try:
+                 return self._eval_scalar_mul(other)
+             except TypeError:
+@@ -2095,7 +2099,7 @@ def __rmul__(self, other):
+             return MatrixArithmetic._eval_matrix_rmul(self, other)
+ 
+         # if 'other' is not iterable then scalar multiplication.
+-        if not isinstance(other, collections.Iterable):
++        if not isinstance(other, Iterable):
+             try:
+                 return self._eval_scalar_rmul(other)
+             except TypeError:
+diff --git a/sympy/matrices/matrices.py b/sympy/matrices/matrices.py
+index 91611b8c08..4dd2787269 100644
+--- a/sympy/matrices/matrices.py
++++ b/sympy/matrices/matrices.py
+@@ -1,6 +1,10 @@
+ from __future__ import print_function, division
+ 
+ import collections
++try:
++    from collections.abc import Callable
++except ImportError:
++    from collections import Callable
+ from sympy.assumptions.refine import refine
+ from sympy.core.add import Add
+ from sympy.core.basic import Basic, Atom
+@@ -2045,7 +2049,7 @@ def _handle_creation_inputs(cls, *args, **kwargs):
+                                  "Both dimensions must be positive".format(rows, cols))
+ 
+             # Matrix(2, 2, lambda i, j: i+j)
+-            if len(args) == 3 and isinstance(args[2], collections.Callable):
++            if len(args) == 3 and isinstance(args[2], Callable):
+                 op = args[2]
+                 flat_list = []
+                 for i in range(rows):
+diff --git a/sympy/matrices/sparse.py b/sympy/matrices/sparse.py
+index 7701cbc179..bb6d969c03 100644
+--- a/sympy/matrices/sparse.py
++++ b/sympy/matrices/sparse.py
+@@ -2,6 +2,10 @@
+ 
+ import copy
+ from collections import defaultdict
++try:
++    from collections.abc import Callable
++except ImportError:
++    from collections import Callable
+ 
+ from sympy.core.containers import Dict
+ from sympy.core.expr import Expr
+@@ -53,7 +57,7 @@ def __new__(cls, *args, **kwargs):
+             self.rows = as_int(args[0])
+             self.cols = as_int(args[1])
+ 
+-            if isinstance(args[2], collections.Callable):
++            if isinstance(args[2], Callable):
+                 op = args[2]
+                 for i in range(self.rows):
+                     for j in range(self.cols):
+diff --git a/sympy/physics/quantum/tensorproduct.py b/sympy/physics/quantum/tensorproduct.py
+index 9dd10d219e..84f1e0d077 100644
+--- a/sympy/physics/quantum/tensorproduct.py
++++ b/sympy/physics/quantum/tensorproduct.py
+@@ -382,6 +382,20 @@ def tensor_product_simp(e, **hints):
+     if isinstance(e, Add):
+         return Add(*[tensor_product_simp(arg) for arg in e.args])
+     elif isinstance(e, Pow):
++        # Expand the power into a multiplication to allow tensor_product_simp_Mul
++        # to properly combine TensorProducts
++        if isinstance(e.base, TensorProduct):
++            # Check if exponent is an integer
++            try:
++                exp_int = int(e.exp)
++                if exp_int == e.exp and exp_int > 0:
++                    # Expand TP**n into TP*TP*...*TP (n times) and simplify
++                    # Create a Mul object directly to avoid automatic power combination
++                    mul_args = [e.base for _ in range(exp_int)]
++                    mul_obj = Mul._from_args(mul_args)
++                    return tensor_product_simp_Mul(mul_obj)
++            except (TypeError, ValueError):
++                pass
+         return tensor_product_simp(e.base) ** e.exp
+     elif isinstance(e, Mul):
+         return tensor_product_simp_Mul(e)
+@@ -391,3 +405,31 @@ def tensor_product_simp(e, **hints):
+         return AntiCommutator(*[tensor_product_simp(arg) for arg in e.args])
+     else:
+         return e
++
++
++# Monkey-patch Pow to handle tensorproduct expansion
++def _eval_expand_tensorproduct_pow(self, **hints):
++    """Expand tensorproduct in Pow expressions."""
++    # Expand the base with tensorproduct hint
++    base_expanded = self.base._eval_expand_tensorproduct(**hints) if hasattr(self.base, '_eval_expand_tensorproduct') else self.base
++    
++    # If the base is a TensorProduct and the exponent is a positive integer,
++    # expand the power into a multiplication
++    if isinstance(base_expanded, TensorProduct):
++        try:
++            exp_int = int(self.exp)
++            if exp_int == self.exp and exp_int > 0:
++                # Expand TP**n into TP*TP*...*TP (n times) and simplify
++                mul_args = [base_expanded for _ in range(exp_int)]
++                mul_obj = Mul._from_args(mul_args)
++                return tensor_product_simp_Mul(mul_obj)
++        except (TypeError, ValueError):
++            pass
++    
++    # If base was expanded, return new Pow with expanded base
++    if base_expanded != self.base:
++        return Pow(base_expanded, self.exp)
++    return self
++
++# Add the method to Pow class
++Pow._eval_expand_tensorproduct = _eval_expand_tensorproduct_pow
+diff --git a/sympy/plotting/plot.py b/sympy/plotting/plot.py
+index b3b0237d19..70b11b0da8 100644
+--- a/sympy/plotting/plot.py
++++ b/sympy/plotting/plot.py
+@@ -25,7 +25,10 @@
+ from __future__ import print_function, division
+ 
+ import inspect
+-from collections import Callable
++try:
++    from collections.abc import Callable
++except ImportError:
++    from collections import Callable
+ import warnings
+ import sys
+ 

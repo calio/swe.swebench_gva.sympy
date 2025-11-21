@@ -382,6 +382,20 @@ def tensor_product_simp(e, **hints):
     if isinstance(e, Add):
         return Add(*[tensor_product_simp(arg) for arg in e.args])
     elif isinstance(e, Pow):
+        # Expand the power into a multiplication to allow tensor_product_simp_Mul
+        # to properly combine TensorProducts
+        if isinstance(e.base, TensorProduct):
+            # Check if exponent is an integer
+            try:
+                exp_int = int(e.exp)
+                if exp_int == e.exp and exp_int > 0:
+                    # Expand TP**n into TP*TP*...*TP (n times) and simplify
+                    # Create a Mul object directly to avoid automatic power combination
+                    mul_args = [e.base for _ in range(exp_int)]
+                    mul_obj = Mul._from_args(mul_args)
+                    return tensor_product_simp_Mul(mul_obj)
+            except (TypeError, ValueError):
+                pass
         return tensor_product_simp(e.base) ** e.exp
     elif isinstance(e, Mul):
         return tensor_product_simp_Mul(e)
@@ -391,3 +405,31 @@ def tensor_product_simp(e, **hints):
         return AntiCommutator(*[tensor_product_simp(arg) for arg in e.args])
     else:
         return e
+
+
+# Monkey-patch Pow to handle tensorproduct expansion
+def _eval_expand_tensorproduct_pow(self, **hints):
+    """Expand tensorproduct in Pow expressions."""
+    # Expand the base with tensorproduct hint
+    base_expanded = self.base._eval_expand_tensorproduct(**hints) if hasattr(self.base, '_eval_expand_tensorproduct') else self.base
+    
+    # If the base is a TensorProduct and the exponent is a positive integer,
+    # expand the power into a multiplication
+    if isinstance(base_expanded, TensorProduct):
+        try:
+            exp_int = int(self.exp)
+            if exp_int == self.exp and exp_int > 0:
+                # Expand TP**n into TP*TP*...*TP (n times) and simplify
+                mul_args = [base_expanded for _ in range(exp_int)]
+                mul_obj = Mul._from_args(mul_args)
+                return tensor_product_simp_Mul(mul_obj)
+        except (TypeError, ValueError):
+            pass
+    
+    # If base was expanded, return new Pow with expanded base
+    if base_expanded != self.base:
+        return Pow(base_expanded, self.exp)
+    return self
+
+# Add the method to Pow class
+Pow._eval_expand_tensorproduct = _eval_expand_tensorproduct_pow
