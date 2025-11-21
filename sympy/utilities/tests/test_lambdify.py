@@ -1408,6 +1408,35 @@ def test_cupy_dotproduct():
         cupy.array([14])
 
 
+def test_mod_operator():
+    """Test that Mod operator is correctly parenthesized in lambdify."""
+    from sympy import Mod
+    
+    # Test negative Mod
+    f = lambdify([x, y], -Mod(x, y), modules=[])
+    assert f(3, 7) == -3
+    
+    # Test Mod with multiplication
+    f = lambdify([x, y], 2*Mod(x, y), modules=[])
+    assert f(3, 7) == 6
+    
+    # Test Mod with addition
+    f = lambdify([x, y, z], Mod(x, y) + z, modules=[])
+    assert f(3, 7, 5) == 8
+    
+    # Test Mod with division
+    f = lambdify([x, y, z], Mod(x, y) / z, modules=[])
+    assert f(3, 7, 2) == 1.5
+    
+    # Test Mod with complex arguments
+    f = lambdify([x, y, z], Mod(x + y, z), modules=[])
+    assert f(3, 4, 7) == 0
+    
+    # Test with default modules
+    f = lambdify([x, y], -Mod(x, y))
+    assert f(3, 7) == -3
+
+
 def test_lambdify_cse():
     def dummy_cse(exprs):
         return (), exprs
