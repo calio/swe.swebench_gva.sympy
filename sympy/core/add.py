@@ -548,9 +548,9 @@ class Add(Expr, AssocOp):
                     return
             elif a.is_imaginary:
                 im = True
-            elif (S.ImaginaryUnit*a).is_real:
+            if (S.ImaginaryUnit*a).is_real:
                 im_or_z = True
-            else:
+            elif not a.is_real and not a.is_imaginary:
                 return
         if z == len(self.args):
             return True

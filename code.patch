@@ -1,0 +1,16 @@
+diff --git a/sympy/core/add.py b/sympy/core/add.py
+index 83a5f2aedc..472dc08ffb 100644
+--- a/sympy/core/add.py
++++ b/sympy/core/add.py
+@@ -548,9 +548,9 @@ def _eval_is_zero(self):
+                     return
+             elif a.is_imaginary:
+                 im = True
+-            elif (S.ImaginaryUnit*a).is_real:
++            if (S.ImaginaryUnit*a).is_real:
+                 im_or_z = True
+-            else:
++            elif not a.is_real and not a.is_imaginary:
+                 return
+         if z == len(self.args):
+             return True
