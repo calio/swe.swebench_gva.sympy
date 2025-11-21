@@ -9,6 +9,9 @@ from sympy.core.function import (Derivative, Function)
 from sympy.core.mul import Mul
 from sympy.core.power import Pow
 from sympy.core.singleton import S
+from sympy.functions.elementary.exponential import ExpBase, log
+from sympy.functions.elementary.trigonometric import TrigonometricFunction
+from sympy.functions.elementary.hyperbolic import HyperbolicFunction
 from sympy.physics.units.dimensions import _QuantityMapper
 from sympy.physics.units.quantities import Quantity
 
@@ -192,6 +195,12 @@ class UnitSystem(_QuantityMapper):
         elif isinstance(expr, Function):
             fds = [self._collect_factor_and_dimension(
                 arg) for arg in expr.args]
+            # For transcendental functions like exp, sin, cos, log, etc.,
+            # the result should be dimensionless if all arguments are dimensionless
+            if isinstance(expr, (ExpBase, TrigonometricFunction, HyperbolicFunction)) or isinstance(expr, log):
+                dims = [d[1] for d in fds]
+                if all(self.get_dimension_system().is_dimensionless(d) for d in dims):
+                    return (expr.func(*(f[0] for f in fds)), Dimension(1))
             return (expr.func(*(f[0] for f in fds)),
                     *(d[1] for d in fds))
         elif isinstance(expr, Dimension):
