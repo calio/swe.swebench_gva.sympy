@@ -1,0 +1,116 @@
+diff --git a/sympy/core/basic.py b/sympy/core/basic.py
+index d4ca323e0d..099b074cb6 100644
+--- a/sympy/core/basic.py
++++ b/sympy/core/basic.py
+@@ -1,6 +1,10 @@
+ """Base class for all the objects in SymPy"""
+ from __future__ import print_function, division
+-from collections import Mapping, defaultdict
++try:
++    from collections.abc import Mapping
++except ImportError:
++    from collections import Mapping
++from collections import defaultdict
+ from itertools import chain
+ 
+ from .assumptions import BasicMeta, ManagedProperties
+diff --git a/sympy/core/containers.py b/sympy/core/containers.py
+index 15abd93e3a..db25b47319 100644
+--- a/sympy/core/containers.py
++++ b/sympy/core/containers.py
+@@ -14,6 +14,10 @@
+ from sympy.utilities.iterables import iterable
+ 
+ import collections
++try:
++    from collections.abc import MutableSet
++except ImportError:
++    from collections import MutableSet
+ 
+ 
+ class Tuple(Basic):
+@@ -268,7 +272,7 @@ def _sorted_args(self):
+         return tuple(sorted(self.args, key=default_sort_key))
+ 
+ 
+-class OrderedSet(collections.MutableSet):
++class OrderedSet(MutableSet):
+     def __init__(self, iterable=None):
+         if iterable:
+             self.map = collections.OrderedDict((item, None) for item in iterable)
+diff --git a/sympy/plotting/plot.py b/sympy/plotting/plot.py
+index b3b0237d19..70b11b0da8 100644
+--- a/sympy/plotting/plot.py
++++ b/sympy/plotting/plot.py
+@@ -25,7 +25,10 @@
+ from __future__ import print_function, division
+ 
+ import inspect
+-from collections import Callable
++try:
++    from collections.abc import Callable
++except ImportError:
++    from collections import Callable
+ import warnings
+ import sys
+ 
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+index ad4d7d9613..ed0edc1438 100644
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -156,11 +156,20 @@ def __init__(self, settings=None):
+             "times": r" \times "
+         }
+ 
+-        self._settings['mul_symbol_latex'] = \
+-            mul_symbol_table[self._settings['mul_symbol']]
+-
+-        self._settings['mul_symbol_latex_numbers'] = \
+-            mul_symbol_table[self._settings['mul_symbol'] or 'dot']
++        mul_symbol = self._settings['mul_symbol']
++        
++        # Use predefined symbol if it's in the table, otherwise use it directly
++        if mul_symbol in mul_symbol_table:
++            self._settings['mul_symbol_latex'] = mul_symbol_table[mul_symbol]
++        else:
++            self._settings['mul_symbol_latex'] = mul_symbol
++        
++        # For numbers, use 'dot' as default if mul_symbol is None
++        mul_symbol_for_numbers = mul_symbol or 'dot'
++        if mul_symbol_for_numbers in mul_symbol_table:
++            self._settings['mul_symbol_latex_numbers'] = mul_symbol_table[mul_symbol_for_numbers]
++        else:
++            self._settings['mul_symbol_latex_numbers'] = mul_symbol_for_numbers
+ 
+         self._delim_dict = {'(': ')', '[': ']'}
+ 
+@@ -2155,7 +2164,8 @@ def latex(expr, **settings):
+     \frac{1}{2 \pi} \int r\, dr
+ 
+     mul_symbol: The symbol to use for multiplication. Can be one of None,
+-    "ldot", "dot", or "times".
++    "ldot", "dot", or "times". Alternatively, a custom LaTeX string can be
++    supplied (e.g., r"\," for a thin space).
+ 
+     >>> print(latex((2*tau)**sin(Rational(7,2)), mul_symbol="times"))
+     \left(2 \times \tau\right)^{\sin{\left (\frac{7}{2} \right )}}
+diff --git a/sympy/printing/tests/test_latex.py b/sympy/printing/tests/test_latex.py
+index ef4724e96f..f833aab9bf 100644
+--- a/sympy/printing/tests/test_latex.py
++++ b/sympy/printing/tests/test_latex.py
+@@ -990,6 +990,15 @@ def test_latex_mul_symbol():
+     assert latex(4*x, mul_symbol='times') == "4 \\times x"
+     assert latex(4*x, mul_symbol='dot') == "4 \\cdot x"
+     assert latex(4*x, mul_symbol='ldot') == r"4 \,.\, x"
++    
++    # Test custom mul_symbol values
++    assert latex(3*x**2*y, mul_symbol=r"\,") == r"3\,x^{2}\,y"
++    assert latex(4*x, mul_symbol=r"\,") == r"4\,x"
++    assert latex(4*4**x, mul_symbol=r"\,") == r"4\,4^{x}"
++    
++    # Test with other custom symbols
++    assert latex(3*x*y, mul_symbol="*") == "3*x*y"
++    assert latex(3*x*y, mul_symbol=r"\;") == r"3\;x\;y"
+ 
+ 
+ def test_latex_issue_4381():

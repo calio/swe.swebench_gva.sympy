@@ -990,6 +990,15 @@ def test_latex_mul_symbol():
     assert latex(4*x, mul_symbol='times') == "4 \\times x"
     assert latex(4*x, mul_symbol='dot') == "4 \\cdot x"
     assert latex(4*x, mul_symbol='ldot') == r"4 \,.\, x"
+    
+    # Test custom mul_symbol values
+    assert latex(3*x**2*y, mul_symbol=r"\,") == r"3\,x^{2}\,y"
+    assert latex(4*x, mul_symbol=r"\,") == r"4\,x"
+    assert latex(4*4**x, mul_symbol=r"\,") == r"4\,4^{x}"
+    
+    # Test with other custom symbols
+    assert latex(3*x*y, mul_symbol="*") == "3*x*y"
+    assert latex(3*x*y, mul_symbol=r"\;") == r"3\;x\;y"
 
 
 def test_latex_issue_4381():

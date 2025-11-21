@@ -156,11 +156,20 @@ class LatexPrinter(Printer):
             "times": r" \times "
         }
 
-        self._settings['mul_symbol_latex'] = \
-            mul_symbol_table[self._settings['mul_symbol']]
-
-        self._settings['mul_symbol_latex_numbers'] = \
-            mul_symbol_table[self._settings['mul_symbol'] or 'dot']
+        mul_symbol = self._settings['mul_symbol']
+        
+        # Use predefined symbol if it's in the table, otherwise use it directly
+        if mul_symbol in mul_symbol_table:
+            self._settings['mul_symbol_latex'] = mul_symbol_table[mul_symbol]
+        else:
+            self._settings['mul_symbol_latex'] = mul_symbol
+        
+        # For numbers, use 'dot' as default if mul_symbol is None
+        mul_symbol_for_numbers = mul_symbol or 'dot'
+        if mul_symbol_for_numbers in mul_symbol_table:
+            self._settings['mul_symbol_latex_numbers'] = mul_symbol_table[mul_symbol_for_numbers]
+        else:
+            self._settings['mul_symbol_latex_numbers'] = mul_symbol_for_numbers
 
         self._delim_dict = {'(': ')', '[': ']'}
 
@@ -2155,7 +2164,8 @@ def latex(expr, **settings):
     \frac{1}{2 \pi} \int r\, dr
 
     mul_symbol: The symbol to use for multiplication. Can be one of None,
-    "ldot", "dot", or "times".
+    "ldot", "dot", or "times". Alternatively, a custom LaTeX string can be
+    supplied (e.g., r"\," for a thin space).
 
     >>> print(latex((2*tau)**sin(Rational(7,2)), mul_symbol="times"))
     \left(2 \times \tau\right)^{\sin{\left (\frac{7}{2} \right )}}
