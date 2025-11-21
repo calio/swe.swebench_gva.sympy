@@ -1,0 +1,46 @@
+diff --git a/sympy/core/numbers.py b/sympy/core/numbers.py
+index 52f7ea45ad..df685539d7 100644
+--- a/sympy/core/numbers.py
++++ b/sympy/core/numbers.py
+@@ -1625,9 +1625,11 @@ def __new__(cls, p, q=None, gcd=None):
+             q = 1
+             gcd = 1
+ 
++        Q = 1
++
+         if not isinstance(p, SYMPY_INTS):
+             p = Rational(p)
+-            q *= p.q
++            Q *= p.q
+             p = p.p
+         else:
+             p = int(p)
+@@ -1635,9 +1637,11 @@ def __new__(cls, p, q=None, gcd=None):
+         if not isinstance(q, SYMPY_INTS):
+             q = Rational(q)
+             p *= q.q
+-            q = q.p
++            Q *= q.p
+         else:
+-            q = int(q)
++            Q *= int(q)
++
++        q = Q
+ 
+         # p and q are now ints
+         if q == 0:
+diff --git a/sympy/core/tests/test_numbers.py b/sympy/core/tests/test_numbers.py
+index 8baf408933..0d250e8442 100644
+--- a/sympy/core/tests/test_numbers.py
++++ b/sympy/core/tests/test_numbers.py
+@@ -2225,3 +2225,10 @@ def test_exponentiation_of_0():
+     x = Symbol('x', zero=True)
+     assert 0**-x == S.One
+     assert 0**x == S.One
++
++
++def test_issue_24543():
++    # Test for Rational calc value error
++    # Rational('0.5', '100') should equal 1/200, not 1/100100
++    assert Rational('0.5', '100') == Rational(1, 200)
++    assert Rational('0.5', '100') == Rational(0.5, 100)

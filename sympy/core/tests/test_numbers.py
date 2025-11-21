@@ -2225,3 +2225,10 @@ def test_exponentiation_of_0():
     x = Symbol('x', zero=True)
     assert 0**-x == S.One
     assert 0**x == S.One
+
+
+def test_issue_24543():
+    # Test for Rational calc value error
+    # Rational('0.5', '100') should equal 1/200, not 1/100100
+    assert Rational('0.5', '100') == Rational(1, 200)
+    assert Rational('0.5', '100') == Rational(0.5, 100)
