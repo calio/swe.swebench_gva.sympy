@@ -726,6 +726,68 @@ def test_precomputed_cdf():
         compdiff = simplify(compdiff.rewrite(erfc))
         assert compdiff == 0
 
+def test_precomputed_cdf_new_distributions():
+    # Test cases from issue #13878
+    # Arcsin distribution
+    X = Arcsin("x", 0, 3)
+    result = cdf(X)(1)
+    assert "Integral" not in str(result)
+    
+    # Dagum distribution
+    X = Dagum("x", S(1)/3, S(1)/5, 2)
+    result = cdf(X)(3)
+    assert "Integral" not in str(result)
+    
+    # Erlang distribution (special case of Gamma)
+    X = Erlang("x", 1, 1)
+    result = cdf(X)(1)
+    assert "Integral" not in str(result)
+    
+    # Frechet distribution
+    X = Frechet("x", S(4)/3, 1, 2)
+    result = cdf(X)(3)
+    assert "Integral" not in str(result)
+    
+    # Gamma distribution
+    X = Gamma("x", 0.1, 2)
+    result = cdf(X)(3)
+    assert "Integral" not in str(result)
+    
+    # GammaInverse distribution
+    X = GammaInverse("x", S(5)/7, 2)
+    result = cdf(X)(3)
+    assert "Integral" not in str(result)
+    
+    # Kumaraswamy distribution
+    X = Kumaraswamy("x", S(1)/123, 5)
+    result = cdf(X)(S(1)/3)
+    assert "Integral" not in str(result)
+    
+    # Laplace distribution
+    X = Laplace("x", 2, 3)
+    result = cdf(X)(5)
+    assert "Integral" not in str(result)
+    
+    # Logistic distribution
+    X = Logistic("x", 1, 0.1)
+    result = cdf(X)(2)
+    assert "Integral" not in str(result)
+    
+    # Nakagami distribution
+    X = Nakagami("x", S(7)/3, 1)
+    result = cdf(X)(2)
+    assert "Integral" not in str(result)
+    
+    # StudentT distribution
+    X = StudentT("x", 10)
+    result = cdf(X)(2)
+    assert "Integral" not in str(result)
+    
+    # UniformSum distribution
+    X = UniformSum("x", 5)
+    result = cdf(X)(2)
+    assert "Integral" not in str(result)
+
 def test_issue_13324():
     X = Uniform('X', 0, 1)
     assert E(X, X > Rational(1,2)) == Rational(3,4)
