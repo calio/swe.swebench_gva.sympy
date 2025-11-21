@@ -512,6 +512,54 @@ def test_posify():
         'Sum(_x**(-n), (n, 1, 3))'
 
 
+def test_posify_preserves_assumptions():
+    # Test that posify preserves assumptions like finite, integer, etc.
+    from sympy.abc import x
+    
+    # Test finite assumption
+    x_finite = Symbol('x', finite=True)
+    xp_finite, _ = posify(x_finite)
+    assert xp_finite.is_finite is True
+    
+    # Test integer assumption
+    x_integer = Symbol('x', integer=True)
+    xp_integer, _ = posify(x_integer)
+    assert xp_integer.is_integer is True
+    
+    # Test rational assumption
+    x_rational = Symbol('x', rational=True)
+    xp_rational, _ = posify(x_rational)
+    assert xp_rational.is_rational is True
+    
+    # Test prime assumption
+    x_prime = Symbol('x', prime=True)
+    xp_prime, _ = posify(x_prime)
+    assert xp_prime.is_prime is True
+    
+    # Test even assumption
+    x_even = Symbol('x', even=True)
+    xp_even, _ = posify(x_even)
+    assert xp_even.is_even is True
+    
+    # Test odd assumption
+    x_odd = Symbol('x', odd=True)
+    xp_odd, _ = posify(x_odd)
+    assert xp_odd.is_odd is True
+    
+    # Test multiple assumptions
+    x_multi = Symbol('x', finite=True, integer=True, even=True)
+    xp_multi, _ = posify(x_multi)
+    assert xp_multi.is_finite is True
+    assert xp_multi.is_integer is True
+    assert xp_multi.is_even is True
+    
+    # Test that positive symbols are not replaced
+    x_positive = Symbol('x', positive=True)
+    xp_positive, reps = posify(x_positive)
+    assert xp_positive is x_positive
+    assert reps == {}
+
+
 def test_issue_4194():
     # simplify should call cancel
     from sympy.abc import x, y

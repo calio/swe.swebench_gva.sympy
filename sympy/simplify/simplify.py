@@ -251,8 +251,16 @@ def posify(eq):
             eq[i] = e.subs(reps)
         return f(eq), {r: s for s, r in reps.items()}
 
-    reps = {s: Dummy(s.name, positive=True)
-                 for s in eq.free_symbols if s.is_positive is None}
+    reps = {}
+    for s in eq.free_symbols:
+        if s.is_positive is None:
+            # Preserve assumptions that should be maintained
+            assumptions = {'positive': True}
+            # List of assumptions to preserve from the original symbol
+            for assumption in ['finite', 'integer', 'rational', 'prime', 'even', 'odd']:
+                if getattr(s, 'is_' + assumption, None) is not None:
+                    assumptions[assumption] = getattr(s, 'is_' + assumption)
+            reps[s] = Dummy(s.name, **assumptions)
     eq = eq.subs(reps)
     return eq, {r: s for s, r in reps.items()}
 
