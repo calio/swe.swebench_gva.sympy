@@ -801,6 +801,21 @@ class ProductSet(Set):
 
         return fuzzy_and(s._contains(e) for s, e in zip(self.sets, element))
 
+    def _eval_is_subset(self, other):
+        """
+        Returns a fuzzy bool for whether self is a subset of other.
+        
+        A ProductSet is a subset of another set if all its elements are in that set.
+        """
+        if isinstance(other, ProductSet):
+            # For ProductSet, check if each component is a subset
+            if len(self.sets) != len(other.sets):
+                return False
+            return fuzzy_and(s.is_subset(o) for s, o in zip(self.sets, other.sets))
+        else:
+            # For other sets, check if all elements of self are in other
+            return fuzzy_and(other._contains(e) for e in self)
+
     def as_relational(self, *symbols):
         symbols = [_sympify(s) for s in symbols]
         if len(symbols) != len(self.sets) or not all(
