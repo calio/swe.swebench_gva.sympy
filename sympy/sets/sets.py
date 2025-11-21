@@ -1000,7 +1000,8 @@ class Interval(Set, EvalfMixin):
 
         if isinstance(other, FiniteSet):
             nums = [m for m in other.args if m.is_number]
-            if nums == []:
+            syms = [m for m in other.args if m.is_Symbol]
+            if nums == [] or syms != []:
                 return None
 
         return Set._complement(self, other)
