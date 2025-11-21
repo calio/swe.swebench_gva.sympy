@@ -819,7 +819,46 @@ class PrettyPrinter(Printer):
         return self._print(B.blocks)
 
     def _print_MatAdd(self, expr):
-        return self._print_seq(expr.args, None, None, ' + ')
+        from sympy.matrices.expressions.matmul import MatMul
+        terms = list(expr.args)
+        pforms = []
+
+        def pretty_negative(pform, index):
+            """Prepend a minus sign to a pretty form. """
+            #TODO: Move this code to prettyForm
+            if index == 0:
+                if pform.height() > 1:
+                    pform_neg = '- '
+                else:
+                    pform_neg = '-'
+            else:
+                pform_neg = ' - '
+
+            if (pform.binding > prettyForm.NEG
+                or pform.binding == prettyForm.ADD):
+                p = stringPict(*pform.parens())
+            else:
+                p = pform
+            p = stringPict.next(pform_neg, p)
+            # Lower the binding to NEG, even if it was higher. Otherwise, it
+            # will print as a + ( - (b)), instead of a - (b).
+            return prettyForm(binding=prettyForm.NEG, *p)
+
+        for i, term in enumerate(terms):
+            if _coeff_isneg(term):
+                # For MatMul with negative coefficient, extract and negate the coefficient
+                if isinstance(term, MatMul) and len(term.args) > 0:
+                    coeff = term.args[0]
+                    other = term.args[1:]
+                    term = MatMul(-coeff, *other).doit()
+                    pform = self._print(term)
+                else:
+                    pform = self._print(-term)
+                pforms.append(pretty_negative(pform, i))
+            else:
+                pforms.append(self._print(term))
+
+        return prettyForm.__add__(*pforms)
 
     def _print_MatMul(self, expr):
         args = list(expr.args)

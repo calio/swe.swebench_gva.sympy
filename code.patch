@@ -1,0 +1,242 @@
+diff --git a/sympy/core/basic.py b/sympy/core/basic.py
+index bdfebf24cc..4a189a4d16 100644
+--- a/sympy/core/basic.py
++++ b/sympy/core/basic.py
+@@ -1,6 +1,10 @@
+ """Base class for all the objects in SymPy"""
+ from __future__ import print_function, division
+-from collections import Mapping, defaultdict
++try:
++    from collections.abc import Mapping
++except ImportError:
++    from collections import Mapping
++from collections import defaultdict
+ from itertools import chain
+ 
+ from .assumptions import BasicMeta, ManagedProperties
+diff --git a/sympy/core/containers.py b/sympy/core/containers.py
+index 15abd93e3a..db25b47319 100644
+--- a/sympy/core/containers.py
++++ b/sympy/core/containers.py
+@@ -14,6 +14,10 @@
+ from sympy.utilities.iterables import iterable
+ 
+ import collections
++try:
++    from collections.abc import MutableSet
++except ImportError:
++    from collections import MutableSet
+ 
+ 
+ class Tuple(Basic):
+@@ -268,7 +272,7 @@ def _sorted_args(self):
+         return tuple(sorted(self.args, key=default_sort_key))
+ 
+ 
+-class OrderedSet(collections.MutableSet):
++class OrderedSet(MutableSet):
+     def __init__(self, iterable=None):
+         if iterable:
+             self.map = collections.OrderedDict((item, None) for item in iterable)
+diff --git a/sympy/core/expr.py b/sympy/core/expr.py
+index 421e6cd8e6..a318e30940 100644
+--- a/sympy/core/expr.py
++++ b/sympy/core/expr.py
+@@ -9,7 +9,11 @@
+ from .compatibility import reduce, as_int, default_sort_key, range
+ from mpmath.libmp import mpf_log, prec_to_dps
+ 
+-from collections import defaultdict, Iterable
++from collections import defaultdict
++try:
++    from collections.abc import Iterable
++except ImportError:
++    from collections import Iterable
+ 
+ class Expr(Basic, EvalfMixin):
+     """
+diff --git a/sympy/core/function.py b/sympy/core/function.py
+index 3f7374fe61..e5987aff11 100644
+--- a/sympy/core/function.py
++++ b/sympy/core/function.py
+@@ -81,6 +81,14 @@ def _coeff_isneg(a):
+ 
+     if a.is_Mul:
+         a = a.args[0]
++    else:
++        # Check for MatMul (matrix multiplication)
++        try:
++            from sympy.matrices.expressions.matmul import MatMul
++            if isinstance(a, MatMul) and len(a.args) > 0:
++                a = a.args[0]
++        except ImportError:
++            pass
+     return a.is_Number and a.is_negative
+ 
+ 
+diff --git a/sympy/plotting/plot.py b/sympy/plotting/plot.py
+index 18c6f7afee..e1e4e13b97 100644
+--- a/sympy/plotting/plot.py
++++ b/sympy/plotting/plot.py
+@@ -25,7 +25,10 @@
+ from __future__ import print_function, division
+ 
+ import inspect
+-from collections import Callable
++try:
++    from collections.abc import Callable
++except ImportError:
++    from collections import Callable
+ import warnings
+ import sys
+ 
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+index 8253b2f682..2088b7a9ba 100644
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -1477,8 +1477,32 @@ def _print_Adjoint(self, expr):
+             return r"%s^\dagger" % self._print(mat)
+ 
+     def _print_MatAdd(self, expr):
++        from sympy.matrices.expressions.matmul import MatMul
+         terms = list(expr.args)
+-        tex = " + ".join(map(self._print, terms))
++        tex = ""
++        for i, term in enumerate(terms):
++            if i == 0:
++                pass
++            elif _coeff_isneg(term):
++                tex += " - "
++                # For MatMul with negative coefficient, extract and negate the coefficient
++                if isinstance(term, MatMul) and len(term.args) > 0:
++                    coeff = term.args[0]
++                    other = term.args[1:]
++                    term = MatMul(-coeff, *other).doit()
++                else:
++                    term = -term
++            else:
++                tex += " + "
++            term_tex = self._print(term)
++            if self._needs_add_brackets(term):
++                term_tex = r"\left(%s\right)" % term_tex
++            tex += term_tex
++        
++        # Handle the first term if it's negative
++        if tex.startswith(" - "):
++            tex = "-" + tex[3:]
++        
+         return tex
+ 
+     def _print_MatMul(self, expr):
+@@ -1488,7 +1512,15 @@ def parens(x):
+             if isinstance(x, (Add, MatAdd, HadamardProduct)):
+                 return r"\left(%s\right)" % self._print(x)
+             return self._print(x)
+-        return ' '.join(map(parens, expr.args))
++        
++        # Handle the case where the first argument is -1 (negative coefficient)
++        args = list(expr.args)
++        if len(args) > 1 and args[0] == -1:
++            # Print as -(...) instead of -1 (...)
++            rest = ' '.join(map(parens, args[1:]))
++            return '-' + rest
++        
++        return ' '.join(map(parens, args))
+ 
+     def _print_Mod(self, expr, exp=None):
+         if exp is not None:
+diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py
+index db24f4c612..b64511523b 100644
+--- a/sympy/printing/pretty/pretty.py
++++ b/sympy/printing/pretty/pretty.py
+@@ -819,7 +819,46 @@ def _print_BlockMatrix(self, B):
+         return self._print(B.blocks)
+ 
+     def _print_MatAdd(self, expr):
+-        return self._print_seq(expr.args, None, None, ' + ')
++        from sympy.matrices.expressions.matmul import MatMul
++        terms = list(expr.args)
++        pforms = []
++
++        def pretty_negative(pform, index):
++            """Prepend a minus sign to a pretty form. """
++            #TODO: Move this code to prettyForm
++            if index == 0:
++                if pform.height() > 1:
++                    pform_neg = '- '
++                else:
++                    pform_neg = '-'
++            else:
++                pform_neg = ' - '
++
++            if (pform.binding > prettyForm.NEG
++                or pform.binding == prettyForm.ADD):
++                p = stringPict(*pform.parens())
++            else:
++                p = pform
++            p = stringPict.next(pform_neg, p)
++            # Lower the binding to NEG, even if it was higher. Otherwise, it
++            # will print as a + ( - (b)), instead of a - (b).
++            return prettyForm(binding=prettyForm.NEG, *p)
++
++        for i, term in enumerate(terms):
++            if _coeff_isneg(term):
++                # For MatMul with negative coefficient, extract and negate the coefficient
++                if isinstance(term, MatMul) and len(term.args) > 0:
++                    coeff = term.args[0]
++                    other = term.args[1:]
++                    term = MatMul(-coeff, *other).doit()
++                    pform = self._print(term)
++                else:
++                    pform = self._print(-term)
++                pforms.append(pretty_negative(pform, i))
++            else:
++                pforms.append(self._print(term))
++
++        return prettyForm.__add__(*pforms)
+ 
+     def _print_MatMul(self, expr):
+         args = list(expr.args)
+diff --git a/sympy/printing/str.py b/sympy/printing/str.py
+index 0baefe0f7f..e157e44ddb 100644
+--- a/sympy/printing/str.py
++++ b/sympy/printing/str.py
+@@ -312,8 +312,36 @@ def _print_HadamardProduct(self, expr):
+             for arg in expr.args])
+ 
+     def _print_MatAdd(self, expr):
+-        return ' + '.join([self.parenthesize(arg, precedence(expr))
+-            for arg in expr.args])
++        from sympy.matrices.expressions.matmul import MatMul
++        from sympy.core.function import _coeff_isneg
++        terms = list(expr.args)
++        PREC = precedence(expr)
++        l = []
++        for i, term in enumerate(terms):
++            # Handle negative coefficients in MatMul
++            is_negative = False
++            if _coeff_isneg(term) and isinstance(term, MatMul) and len(term.args) > 0:
++                coeff = term.args[0]
++                other = term.args[1:]
++                term = MatMul(-coeff, *other).doit()
++                is_negative = True
++            
++            t = self._print(term)
++            if is_negative:
++                sign = "-"
++            elif t.startswith('-'):
++                sign = "-"
++                t = t[1:]
++            else:
++                sign = "+"
++            if precedence(term) < PREC:
++                l.extend([sign, "(%s)" % t])
++            else:
++                l.extend([sign, t])
++        sign = l.pop(0)
++        if sign == '+':
++            sign = ""
++        return sign + ' '.join(l)
+ 
+     def _print_NaN(self, expr):
+         return 'nan'

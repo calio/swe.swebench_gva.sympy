@@ -81,6 +81,14 @@ def _coeff_isneg(a):
 
     if a.is_Mul:
         a = a.args[0]
+    else:
+        # Check for MatMul (matrix multiplication)
+        try:
+            from sympy.matrices.expressions.matmul import MatMul
+            if isinstance(a, MatMul) and len(a.args) > 0:
+                a = a.args[0]
+        except ImportError:
+            pass
     return a.is_Number and a.is_negative
 
 

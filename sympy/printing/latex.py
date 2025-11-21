@@ -1477,8 +1477,32 @@ class LatexPrinter(Printer):
             return r"%s^\dagger" % self._print(mat)
 
     def _print_MatAdd(self, expr):
+        from sympy.matrices.expressions.matmul import MatMul
         terms = list(expr.args)
-        tex = " + ".join(map(self._print, terms))
+        tex = ""
+        for i, term in enumerate(terms):
+            if i == 0:
+                pass
+            elif _coeff_isneg(term):
+                tex += " - "
+                # For MatMul with negative coefficient, extract and negate the coefficient
+                if isinstance(term, MatMul) and len(term.args) > 0:
+                    coeff = term.args[0]
+                    other = term.args[1:]
+                    term = MatMul(-coeff, *other).doit()
+                else:
+                    term = -term
+            else:
+                tex += " + "
+            term_tex = self._print(term)
+            if self._needs_add_brackets(term):
+                term_tex = r"\left(%s\right)" % term_tex
+            tex += term_tex
+        
+        # Handle the first term if it's negative
+        if tex.startswith(" - "):
+            tex = "-" + tex[3:]
+        
         return tex
 
     def _print_MatMul(self, expr):
@@ -1488,7 +1512,15 @@ class LatexPrinter(Printer):
             if isinstance(x, (Add, MatAdd, HadamardProduct)):
                 return r"\left(%s\right)" % self._print(x)
             return self._print(x)
-        return ' '.join(map(parens, expr.args))
+        
+        # Handle the case where the first argument is -1 (negative coefficient)
+        args = list(expr.args)
+        if len(args) > 1 and args[0] == -1:
+            # Print as -(...) instead of -1 (...)
+            rest = ' '.join(map(parens, args[1:]))
+            return '-' + rest
+        
+        return ' '.join(map(parens, args))
 
     def _print_Mod(self, expr, exp=None):
         if exp is not None:
