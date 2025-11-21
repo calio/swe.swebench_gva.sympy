@@ -1186,6 +1186,44 @@ class EvaluateFalseTransformer(ast.NodeTransformer):
             return new_node
         return node
 
+    def visit_Compare(self, node):
+        # Handle comparison operators: <, >, <=, >=, ==, !=
+        # Map Python AST comparison operators to SymPy classes
+        comparison_ops = {
+            ast.Lt: 'Lt',
+            ast.Gt: 'Gt',
+            ast.LtE: 'Le',
+            ast.GtE: 'Ge',
+            ast.Eq: 'Eq',
+            ast.NotEq: 'Ne',
+        }
+        
+        # Visit the left operand
+        left = self.visit(node.left)
+        
+        # Process each comparison operator and comparator
+        # Note: Python allows chained comparisons like 1 < x < 5
+        result = left
+        for op, comparator in zip(node.ops, node.comparators):
+            if op.__class__ in comparison_ops:
+                sympy_class = comparison_ops[op.__class__]
+                right = self.visit(comparator)
+                
+                # Create a SymPy relational with evaluate=False
+                new_node = ast.Call(
+                    func=ast.Name(id=sympy_class, ctx=ast.Load()),
+                    args=[result, right],
+                    keywords=[ast.keyword(arg='evaluate', value=ast.NameConstant(value=False, ctx=ast.Load()))],
+                    starargs=None,
+                    kwargs=None
+                )
+                result = new_node
+            else:
+                # If operator is not recognized, return the node as-is
+                return node
+        
+        return result
+
     def visit_Call(self, node):
         new_node = self.generic_visit(node)
         if isinstance(node.func, ast.Name) and node.func.id in self.functions:
