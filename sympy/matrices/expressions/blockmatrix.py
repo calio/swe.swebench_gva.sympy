@@ -164,7 +164,28 @@ class BlockMatrix(MatrixExpr):
     def _blockmul(self, other):
         if (isinstance(other, BlockMatrix) and
                 self.colblocksizes == other.rowblocksizes):
-            return BlockMatrix(self.blocks*other.blocks)
+            result_blocks = self.blocks*other.blocks
+            # Convert scalar zeros to ZeroMatrix objects with correct dimensions
+            # This is necessary because matrix multiplication can produce scalar Zero
+            # objects instead of ZeroMatrix objects when multiplying block matrices
+            from sympy.core.numbers import Zero
+            from sympy.matrices import Matrix
+            
+            # Create a mutable copy to modify
+            result_list = []
+            for i in range(result_blocks.shape[0]):
+                row = []
+                for j in range(result_blocks.shape[1]):
+                    elem = result_blocks[i, j]
+                    if isinstance(elem, Zero):
+                        # Get the dimensions from the block structure
+                        rows = self.rowblocksizes[i]
+                        cols = other.colblocksizes[j]
+                        row.append(ZeroMatrix(rows, cols))
+                    else:
+                        row.append(elem)
+                result_list.append(row)
+            return BlockMatrix(result_list)
 
         return self * other
 

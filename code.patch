@@ -1,0 +1,82 @@
+diff --git a/sympy/matrices/expressions/blockmatrix.py b/sympy/matrices/expressions/blockmatrix.py
+index 95302a05ca..16aece68a3 100644
+--- a/sympy/matrices/expressions/blockmatrix.py
++++ b/sympy/matrices/expressions/blockmatrix.py
+@@ -164,7 +164,28 @@ def structurally_equal(self, other):
+     def _blockmul(self, other):
+         if (isinstance(other, BlockMatrix) and
+                 self.colblocksizes == other.rowblocksizes):
+-            return BlockMatrix(self.blocks*other.blocks)
++            result_blocks = self.blocks*other.blocks
++            # Convert scalar zeros to ZeroMatrix objects with correct dimensions
++            # This is necessary because matrix multiplication can produce scalar Zero
++            # objects instead of ZeroMatrix objects when multiplying block matrices
++            from sympy.core.numbers import Zero
++            from sympy.matrices import Matrix
++            
++            # Create a mutable copy to modify
++            result_list = []
++            for i in range(result_blocks.shape[0]):
++                row = []
++                for j in range(result_blocks.shape[1]):
++                    elem = result_blocks[i, j]
++                    if isinstance(elem, Zero):
++                        # Get the dimensions from the block structure
++                        rows = self.rowblocksizes[i]
++                        cols = other.colblocksizes[j]
++                        row.append(ZeroMatrix(rows, cols))
++                    else:
++                        row.append(elem)
++                result_list.append(row)
++            return BlockMatrix(result_list)
+ 
+         return self * other
+ 
+diff --git a/sympy/matrices/expressions/tests/test_blockmatrix.py b/sympy/matrices/expressions/tests/test_blockmatrix.py
+index 1e1033affc..71b0e2ad7a 100644
+--- a/sympy/matrices/expressions/tests/test_blockmatrix.py
++++ b/sympy/matrices/expressions/tests/test_blockmatrix.py
+@@ -222,3 +222,43 @@ def test_block_collapse_type():
+     assert block_collapse(Transpose(bm1)).__class__ == BlockDiagMatrix
+     assert bc_transpose(Transpose(bm1)).__class__ == BlockDiagMatrix
+     assert bc_inverse(Inverse(bm1)).__class__ == BlockDiagMatrix
++
++def test_blockmul_with_zero_blocks():
++    """Test that multiplying BlockMatrix with ZeroMatrix blocks works correctly.
++    
++    This is a regression test for issue where multiplying a BlockMatrix
++    containing ZeroMatrix blocks multiple times would fail with:
++    AttributeError: 'Zero' object has no attribute 'cols'
++    
++    The issue was that _blockmul would produce scalar Zero objects instead
++    of ZeroMatrix objects, which would then fail when trying to create
++    a new BlockMatrix.
++    """
++    from sympy.matrices.expressions import ZeroMatrix
++    
++    a = MatrixSymbol("a", 2, 2)
++    z = ZeroMatrix(2, 2)
++    b = BlockMatrix([[a, z], [z, z]])
++    
++    # First multiplication should work
++    result1 = b._blockmul(b)
++    assert isinstance(result1, BlockMatrix)
++    assert result1.blocks[0, 0] == a**2
++    assert isinstance(result1.blocks[0, 1], ZeroMatrix)
++    assert isinstance(result1.blocks[1, 0], ZeroMatrix)
++    assert isinstance(result1.blocks[1, 1], ZeroMatrix)
++    
++    # Second multiplication should also work (this used to fail)
++    result2 = result1._blockmul(b)
++    assert isinstance(result2, BlockMatrix)
++    assert result2.blocks[0, 0] == a**3
++    assert isinstance(result2.blocks[0, 1], ZeroMatrix)
++    
++    # Third multiplication should work
++    result3 = result2._blockmul(b)
++    assert isinstance(result3, BlockMatrix)
++    assert result3.blocks[0, 0] == a**4
++    
++    # Test with block_collapse as well
++    result_collapse = block_collapse(b * b * b)
++    assert result_collapse.blocks[0, 0] == a**3

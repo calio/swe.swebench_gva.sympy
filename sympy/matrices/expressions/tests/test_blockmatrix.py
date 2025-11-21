@@ -222,3 +222,43 @@ def test_block_collapse_type():
     assert block_collapse(Transpose(bm1)).__class__ == BlockDiagMatrix
     assert bc_transpose(Transpose(bm1)).__class__ == BlockDiagMatrix
     assert bc_inverse(Inverse(bm1)).__class__ == BlockDiagMatrix
+
+def test_blockmul_with_zero_blocks():
+    """Test that multiplying BlockMatrix with ZeroMatrix blocks works correctly.
+    
+    This is a regression test for issue where multiplying a BlockMatrix
+    containing ZeroMatrix blocks multiple times would fail with:
+    AttributeError: 'Zero' object has no attribute 'cols'
+    
+    The issue was that _blockmul would produce scalar Zero objects instead
+    of ZeroMatrix objects, which would then fail when trying to create
+    a new BlockMatrix.
+    """
+    from sympy.matrices.expressions import ZeroMatrix
+    
+    a = MatrixSymbol("a", 2, 2)
+    z = ZeroMatrix(2, 2)
+    b = BlockMatrix([[a, z], [z, z]])
+    
+    # First multiplication should work
+    result1 = b._blockmul(b)
+    assert isinstance(result1, BlockMatrix)
+    assert result1.blocks[0, 0] == a**2
+    assert isinstance(result1.blocks[0, 1], ZeroMatrix)
+    assert isinstance(result1.blocks[1, 0], ZeroMatrix)
+    assert isinstance(result1.blocks[1, 1], ZeroMatrix)
+    
+    # Second multiplication should also work (this used to fail)
+    result2 = result1._blockmul(b)
+    assert isinstance(result2, BlockMatrix)
+    assert result2.blocks[0, 0] == a**3
+    assert isinstance(result2.blocks[0, 1], ZeroMatrix)
+    
+    # Third multiplication should work
+    result3 = result2._blockmul(b)
+    assert isinstance(result3, BlockMatrix)
+    assert result3.blocks[0, 0] == a**4
+    
+    # Test with block_collapse as well
+    result_collapse = block_collapse(b * b * b)
+    assert result_collapse.blocks[0, 0] == a**3
