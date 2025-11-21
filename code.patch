@@ -1,0 +1,100 @@
+diff --git a/sympy/core/basic.py b/sympy/core/basic.py
+index db4e971848..25390f44f2 100644
+--- a/sympy/core/basic.py
++++ b/sympy/core/basic.py
+@@ -313,10 +313,10 @@ def __eq__(self, other):
+             try:
+                 other = _sympify(other)
+             except SympifyError:
+-                return False    # sympy != other
++                return NotImplemented    # sympy != other
+ 
+             if type(self) != type(other):
+-                return False
++                return NotImplemented
+ 
+         return self._hashable_content() == other._hashable_content()
+ 
+diff --git a/sympy/core/function.py b/sympy/core/function.py
+index 75dd9ec150..670f527d57 100644
+--- a/sympy/core/function.py
++++ b/sympy/core/function.py
+@@ -1596,7 +1596,7 @@ def __call__(self, *args):
+ 
+     def __eq__(self, other):
+         if not isinstance(other, Lambda):
+-            return False
++            return NotImplemented
+         if self.nargs != other.nargs:
+             return False
+ 
+@@ -1756,7 +1756,7 @@ def _has(self, pattern):
+ 
+     def __eq__(self, other):
+         if not isinstance(other, Subs):
+-            return False
++            return NotImplemented
+         return self._expr == other._expr
+ 
+     def __ne__(self, other):
+diff --git a/sympy/core/logic.py b/sympy/core/logic.py
+index 9833f27f1f..57ce52005b 100644
+--- a/sympy/core/logic.py
++++ b/sympy/core/logic.py
+@@ -207,13 +207,13 @@ def __hash__(self):
+ 
+     def __eq__(a, b):
+         if not isinstance(b, type(a)):
+-            return False
++            return NotImplemented
+         else:
+             return a.args == b.args
+ 
+     def __ne__(a, b):
+         if not isinstance(b, type(a)):
+-            return True
++            return NotImplemented
+         else:
+             return a.args != b.args
+ 
+diff --git a/sympy/core/numbers.py b/sympy/core/numbers.py
+index 864d055087..ac6a1e3ef5 100644
+--- a/sympy/core/numbers.py
++++ b/sympy/core/numbers.py
+@@ -1253,12 +1253,12 @@ def __eq__(self, other):
+             try:
+                 ompf = o._as_mpf_val(self._prec)
+             except ValueError:
+-                return False
++                return NotImplemented
+             return bool(mlib.mpf_eq(self._mpf_, ompf))
+         try:
+             other = _sympify(other)
+         except SympifyError:
+-            return False    # sympy != other  -->  not ==
++            return NotImplemented    # sympy != other  -->  not ==
+         if isinstance(other, NumberSymbol):
+             if other.is_irrational:
+                 return False
+diff --git a/sympy/polys/orderings.py b/sympy/polys/orderings.py
+index 881ddacd73..f0f8dedb1d 100644
+--- a/sympy/polys/orderings.py
++++ b/sympy/polys/orderings.py
+@@ -120,7 +120,7 @@ def __str__(self):
+ 
+     def __eq__(self, other):
+         if not isinstance(other, ProductOrder):
+-            return False
++            return NotImplemented
+         return self.args == other.args
+ 
+     def __hash__(self):
+@@ -250,7 +250,7 @@ def __call__(self, m):
+ 
+     def __eq__(self, other):
+         if not isinstance(other, _ItemGetter):
+-            return False
++            return NotImplemented
+         return self.seq == other.seq
+ 
+ def build_product_order(arg, gens):

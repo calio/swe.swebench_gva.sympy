@@ -1253,12 +1253,12 @@ class Float(Number):
             try:
                 ompf = o._as_mpf_val(self._prec)
             except ValueError:
-                return False
+                return NotImplemented
             return bool(mlib.mpf_eq(self._mpf_, ompf))
         try:
             other = _sympify(other)
         except SympifyError:
-            return False    # sympy != other  -->  not ==
+            return NotImplemented    # sympy != other  -->  not ==
         if isinstance(other, NumberSymbol):
             if other.is_irrational:
                 return False

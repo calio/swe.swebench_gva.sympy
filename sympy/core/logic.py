@@ -207,13 +207,13 @@ class Logic(object):
 
     def __eq__(a, b):
         if not isinstance(b, type(a)):
-            return False
+            return NotImplemented
         else:
             return a.args == b.args
 
     def __ne__(a, b):
         if not isinstance(b, type(a)):
-            return True
+            return NotImplemented
         else:
             return a.args != b.args
 

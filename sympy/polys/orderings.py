@@ -120,7 +120,7 @@ class ProductOrder(MonomialOrder):
 
     def __eq__(self, other):
         if not isinstance(other, ProductOrder):
-            return False
+            return NotImplemented
         return self.args == other.args
 
     def __hash__(self):
@@ -250,7 +250,7 @@ class _ItemGetter(object):
 
     def __eq__(self, other):
         if not isinstance(other, _ItemGetter):
-            return False
+            return NotImplemented
         return self.seq == other.seq
 
 def build_product_order(arg, gens):

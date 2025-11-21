@@ -1596,7 +1596,7 @@ class Lambda(Expr):
 
     def __eq__(self, other):
         if not isinstance(other, Lambda):
-            return False
+            return NotImplemented
         if self.nargs != other.nargs:
             return False
 
@@ -1756,7 +1756,7 @@ class Subs(Expr):
 
     def __eq__(self, other):
         if not isinstance(other, Subs):
-            return False
+            return NotImplemented
         return self._expr == other._expr
 
     def __ne__(self, other):
