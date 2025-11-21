@@ -67,6 +67,19 @@ def test_PythonCodePrinter_standard():
     raises(ValueError, lambda: PythonCodePrinter({'standard':'python4'}))
 
 
+def test_PythonCodePrinter_Min_Max():
+    from sympy.functions.elementary.miscellaneous import (Max, Min)
+    prntr = PythonCodePrinter()
+
+    assert prntr.doprint(Min(x, y)) == 'min(x, y)'
+    assert prntr.doprint(Max(x, y)) == 'max(x, y)'
+    assert prntr.doprint(Min(x, y, z)) == 'min(x, y, z)'
+    assert prntr.doprint(Max(x, y, z)) == 'max(x, y, z)'
+    # Note: SymPy reorders arguments, so 5 comes before x
+    assert prntr.doprint(Min(x, 5)) == 'min(5, x)'
+    assert prntr.doprint(Max(x, 5)) == 'max(5, x)'
+
+
 def test_MpmathPrinter():
     p = MpmathPrinter()
     assert p.doprint(sign(x)) == 'mpmath.sign(x)'
