@@ -41,10 +41,8 @@ def test_binary_symbols():
 def test_as_set():
     x = Symbol('x')
     y = Symbol('y')
-    # Contains is a BooleanFunction whose value depends on an arg's
-    # containment in a Set -- rewriting as a Set is not yet implemented
-    raises(NotImplementedError, lambda:
-           Contains(x, FiniteSet(y)).as_set())
+    # Contains.as_set() returns the set that x is contained in
+    assert Contains(x, FiniteSet(y)).as_set() == FiniteSet(y)
 
 def test_type_error():
     # Pass in a parameter not of type "set"
