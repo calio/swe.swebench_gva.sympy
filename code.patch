@@ -1,0 +1,45 @@
+diff --git a/sympy/core/_print_helpers.py b/sympy/core/_print_helpers.py
+index 96d7e72676..f7875b9eec 100644
+--- a/sympy/core/_print_helpers.py
++++ b/sympy/core/_print_helpers.py
+@@ -17,6 +17,8 @@ class Printable:
+     This also adds support for LaTeX printing in jupyter notebooks.
+     """
+ 
++    __slots__ = ()
++
+     # Note, we always use the default ordering (lex) in __str__ and __repr__,
+     # regardless of the global setting. See issue 5487.
+     def __str__(self):
+diff --git a/sympy/core/tests/test_symbol.py b/sympy/core/tests/test_symbol.py
+index a07a1d2f36..887c580217 100644
+--- a/sympy/core/tests/test_symbol.py
++++ b/sympy/core/tests/test_symbol.py
+@@ -387,3 +387,27 @@ def test_disambiguate():
+     assert disambiguate(*t7) == (y*y_1, y_1)
+     assert disambiguate(Dummy('x_1'), Dummy('x_1')
+         ) == (x_1, Symbol('x_1_1'))
++
++
++def test_Symbol_no_dict():
++    """Test that Symbol instances don't have __dict__ attribute.
++    
++    This is a regression test for issue where Symbol instances had __dict__
++    since version 1.7, but should not have it due to __slots__ definition.
++    See: https://github.com/sympy/sympy/issues/20590
++    """
++    s = Symbol('s')
++    assert not hasattr(s, '__dict__'), "Symbol should not have __dict__"
++    
++    # Test that accessing __dict__ raises AttributeError
++    raises(AttributeError, lambda: s.__dict__)
++    
++    # Test other Symbol-like classes
++    d = Dummy('d')
++    assert not hasattr(d, '__dict__'), "Dummy should not have __dict__"
++    
++    w = Wild('w')
++    assert not hasattr(w, '__dict__'), "Wild should not have __dict__"
++    
++    st = Str('test')
++    assert not hasattr(st, '__dict__'), "Str should not have __dict__"
