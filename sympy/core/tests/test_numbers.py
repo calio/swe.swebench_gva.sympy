@@ -1673,6 +1673,17 @@ def test_bool_eq():
     assert 1 == True
     assert S.One == True
     assert S.One != S.true
+    # Test Float and Boolean comparisons (issue #20801)
+    # Ensure symmetry: a == b iff b == a
+    assert S(0.0) != S.false
+    assert S.false != S(0.0)
+    assert S(1.0) != S.true
+    assert S.true != S(1.0)
+    # Test with different precisions
+    assert Float(0.0, 10) != S.false
+    assert S.false != Float(0.0, 10)
+    assert Float(1.0, 10) != S.true
+    assert S.true != Float(1.0, 10)
 
 
 def test_Float_eq():
