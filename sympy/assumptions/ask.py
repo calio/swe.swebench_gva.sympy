@@ -1476,6 +1476,7 @@ def get_known_facts_keys():
 def get_known_facts():
     return And(
         Implies(Q.infinite, ~Q.finite),
+        Implies(Q.integer, Q.finite),
         Implies(Q.real, Q.complex),
         Implies(Q.real, Q.hermitian),
         Equivalent(Q.extended_real, Q.real | Q.infinite),
