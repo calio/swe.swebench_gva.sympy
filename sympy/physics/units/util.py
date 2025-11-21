@@ -7,6 +7,10 @@ Several methods to simplify expressions involving unit objects.
 from __future__ import division
 
 import collections
+try:
+    from collections.abc import Iterable
+except ImportError:
+    from collections import Iterable
 
 from sympy.utilities.exceptions import SymPyDeprecationWarning
 
@@ -102,7 +106,7 @@ def convert_to(expr, target_units):
     7.62950196312651e-20*gravitational_constant**(-0.5)*hbar**0.5*speed_of_light**0.5
 
     """
-    if not isinstance(target_units, (collections.Iterable, Tuple)):
+    if not isinstance(target_units, (Iterable, Tuple)):
         target_units = [target_units]
 
     if isinstance(expr, Add):
