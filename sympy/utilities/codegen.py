@@ -739,7 +739,17 @@ class CodeGen(object):
                 try:
                     new_args.append(name_arg_dict[symbol])
                 except KeyError:
-                    new_args.append(InputArgument(symbol))
+                    # For symbols not in the expression, we need to check if they
+                    # are array types (MatrixSymbol or IndexedBase) and preserve
+                    # their dimensions
+                    metadata = {}
+                    if isinstance(symbol, MatrixSymbol):
+                        dims = tuple([(S.Zero, dim - 1) for dim in symbol.shape])
+                        metadata['dimensions'] = dims
+                    elif isinstance(symbol, IndexedBase):
+                        # IndexedBase doesn't have shape, so we can't infer dimensions
+                        pass
+                    new_args.append(InputArgument(symbol, **metadata))
             arg_list = new_args
 
         return Routine(name, arg_list, return_val, local_vars, global_vars)
@@ -1402,7 +1412,17 @@ class JuliaCodeGen(CodeGen):
                 try:
                     new_args.append(name_arg_dict[symbol])
                 except KeyError:
-                    new_args.append(InputArgument(symbol))
+                    # For symbols not in the expression, we need to check if they
+                    # are array types (MatrixSymbol or IndexedBase) and preserve
+                    # their dimensions
+                    metadata = {}
+                    if isinstance(symbol, MatrixSymbol):
+                        dims = tuple([(S.Zero, dim - 1) for dim in symbol.shape])
+                        metadata['dimensions'] = dims
+                    elif isinstance(symbol, IndexedBase):
+                        # IndexedBase doesn't have shape, so we can't infer dimensions
+                        pass
+                    new_args.append(InputArgument(symbol, **metadata))
             arg_list = new_args
 
         return Routine(name, arg_list, return_vals, local_vars, global_vars)
@@ -1610,7 +1630,17 @@ class OctaveCodeGen(CodeGen):
                 try:
                     new_args.append(name_arg_dict[symbol])
                 except KeyError:
-                    new_args.append(InputArgument(symbol))
+                    # For symbols not in the expression, we need to check if they
+                    # are array types (MatrixSymbol or IndexedBase) and preserve
+                    # their dimensions
+                    metadata = {}
+                    if isinstance(symbol, MatrixSymbol):
+                        dims = tuple([(S.Zero, dim - 1) for dim in symbol.shape])
+                        metadata['dimensions'] = dims
+                    elif isinstance(symbol, IndexedBase):
+                        # IndexedBase doesn't have shape, so we can't infer dimensions
+                        pass
+                    new_args.append(InputArgument(symbol, **metadata))
             arg_list = new_args
 
         return Routine(name, arg_list, return_vals, local_vars, global_vars)
@@ -1841,7 +1871,17 @@ class RustCodeGen(CodeGen):
                 try:
                     new_args.append(name_arg_dict[symbol])
                 except KeyError:
-                    new_args.append(InputArgument(symbol))
+                    # For symbols not in the expression, we need to check if they
+                    # are array types (MatrixSymbol or IndexedBase) and preserve
+                    # their dimensions
+                    metadata = {}
+                    if isinstance(symbol, MatrixSymbol):
+                        dims = tuple([(S.Zero, dim - 1) for dim in symbol.shape])
+                        metadata['dimensions'] = dims
+                    elif isinstance(symbol, IndexedBase):
+                        # IndexedBase doesn't have shape, so we can't infer dimensions
+                        pass
+                    new_args.append(InputArgument(symbol, **metadata))
             arg_list = new_args
 
         return Routine(name, arg_list, return_vals, local_vars, global_vars)
