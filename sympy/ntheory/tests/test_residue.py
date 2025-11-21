@@ -186,6 +186,14 @@ def test_residue():
                 else:
                     assert res is None
 
+    # Test case for a % p == 0: x = 0 should be the only root
+    assert nthroot_mod(0, 3, 5) == 0
+    assert nthroot_mod(0, 3, 5, all_roots=True) == [0]
+    assert nthroot_mod(17*17, 5, 17) == 0
+    assert nthroot_mod(17*17, 5, 17, all_roots=True) == [0]
+    assert nthroot_mod(2*7, 3, 7) == 0
+    assert nthroot_mod(2*7, 3, 7, all_roots=True) == [0]
+
     assert legendre_symbol(5, 11) == 1
     assert legendre_symbol(25, 41) == 1
     assert legendre_symbol(67, 101) == -1

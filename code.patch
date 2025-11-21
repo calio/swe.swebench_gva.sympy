@@ -1,0 +1,37 @@
+diff --git a/sympy/ntheory/residue_ntheory.py b/sympy/ntheory/residue_ntheory.py
+index 9a3052d4c3..4c78951de5 100644
+--- a/sympy/ntheory/residue_ntheory.py
++++ b/sympy/ntheory/residue_ntheory.py
+@@ -776,6 +776,13 @@ def nthroot_mod(a, n, p, all_roots=False):
+     if not isprime(p):
+         raise NotImplementedError("Not implemented for composite p")
+ 
++    # Special case: when a % p == 0, the only root is x = 0
++    if a % p == 0:
++        if all_roots:
++            return [0]
++        else:
++            return 0
++
+     if (p - 1) % n == 0:
+         return _nthroot_mod1(a, n, p, all_roots)
+     # The roots of ``x**n - a = 0 (mod p)`` are roots of
+diff --git a/sympy/ntheory/tests/test_residue.py b/sympy/ntheory/tests/test_residue.py
+index d4854547be..92aa139917 100644
+--- a/sympy/ntheory/tests/test_residue.py
++++ b/sympy/ntheory/tests/test_residue.py
+@@ -186,6 +186,14 @@ def test_residue():
+                 else:
+                     assert res is None
+ 
++    # Test case for a % p == 0: x = 0 should be the only root
++    assert nthroot_mod(0, 3, 5) == 0
++    assert nthroot_mod(0, 3, 5, all_roots=True) == [0]
++    assert nthroot_mod(17*17, 5, 17) == 0
++    assert nthroot_mod(17*17, 5, 17, all_roots=True) == [0]
++    assert nthroot_mod(2*7, 3, 7) == 0
++    assert nthroot_mod(2*7, 3, 7, all_roots=True) == [0]
++
+     assert legendre_symbol(5, 11) == 1
+     assert legendre_symbol(25, 41) == 1
+     assert legendre_symbol(67, 101) == -1
