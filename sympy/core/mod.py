@@ -123,9 +123,11 @@ class Mod(Function):
             for arg in p.args:
                 both_l[isinstance(arg, cls)].append(arg)
 
-            if mod_l and all(inner.args[1] == q for inner in mod_l):
+            was = non_mod_l[:]
+            non_mod_l = [cls(x, q) for x in non_mod_l]
+            changed = was != non_mod_l
+            if changed or mod_l and all(inner.args[1] == q for inner in mod_l):
                 # finding distributive term
-                non_mod_l = [cls(x, q) for x in non_mod_l]
                 mod = []
                 non_mod = []
                 for j in non_mod_l:
@@ -133,9 +135,9 @@ class Mod(Function):
                         mod.append(j.args[0])
                     else:
                         non_mod.append(j)
-                prod_mod = Mul(*mod)
-                prod_non_mod = Mul(*non_mod)
-                prod_mod1 = Mul(*[i.args[0] for i in mod_l])
+                prod_mod = Mul(*mod) if mod else S.One
+                prod_non_mod = Mul(*non_mod) if non_mod else S.One
+                prod_mod1 = Mul(*[i.args[0] for i in mod_l]) if mod_l else S.One
                 net = prod_mod1*prod_mod
                 return prod_non_mod*cls(net, q)
 
