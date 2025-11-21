@@ -1,0 +1,67 @@
+diff --git a/sympy/polys/polytools.py b/sympy/polys/polytools.py
+index c9e77a901f..bef9d4166d 100644
+--- a/sympy/polys/polytools.py
++++ b/sympy/polys/polytools.py
+@@ -5890,6 +5890,51 @@ def key(obj):
+     return sorted(factors, key=key)
+ 
+ 
++def _combine_factors(factors):
++    """Combine factors with the same exponent into a single factor.
++    
++    Only combines factors when there are multiple factors with the same exponent > 1.
++    Preserves the order of factors.
++    """
++    if not factors:
++        return factors
++    
++    # Group factors by exponent
++    from collections import defaultdict
++    groups = defaultdict(list)
++    
++    for poly, exp in factors:
++        groups[exp].append(poly)
++    
++    # Build result, preserving order of first occurrence of each exponent
++    result = []
++    seen_exps = set()
++    
++    for poly, exp in factors:
++        if exp in seen_exps:
++            # Skip, we've already processed this exponent
++            continue
++        
++        seen_exps.add(exp)
++        polys = groups[exp]
++        
++        if len(polys) == 1:
++            # Single factor with this exponent
++            result.append((polys[0], exp))
++        elif exp == 1:
++            # Multiple factors with exponent 1 - keep them separate
++            for p in polys:
++                result.append((p, exp))
++        else:
++            # Multiple factors with exponent > 1 - combine them
++            combined = polys[0]
++            for p in polys[1:]:
++                combined = combined.mul(p)
++            result.append((combined, exp))
++    
++    return result
++
++
+ def _factors_product(factors):
+     """Multiply a list of ``(expr, exp)`` pairs. """
+     return Mul(*[f.as_expr()**k for f, k in factors])
+@@ -5997,6 +6042,10 @@ def _generic_factor_list(expr, gens, args, method):
+ 
+         fp = _sorted_factors(fp, method)
+         fq = _sorted_factors(fq, method)
++        
++        if method == 'sqf':
++            fp = _combine_factors(fp)
++            fq = _combine_factors(fq)
+ 
+         if not opt.polys:
+             fp = [(f.as_expr(), k) for f, k in fp]
