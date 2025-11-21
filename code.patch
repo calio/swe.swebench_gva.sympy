@@ -1,0 +1,32 @@
+diff --git a/sympy/physics/vector/vector.py b/sympy/physics/vector/vector.py
+index a048ee57f1..c99c84a5d0 100644
+--- a/sympy/physics/vector/vector.py
++++ b/sympy/physics/vector/vector.py
+@@ -160,9 +160,12 @@ def __mul__(self, other):
+ 
+         """
+ 
++        other = sympify(other)
++        if other == 0:
++            return Vector(0)
+         newlist = [v for v in self.args]
+         for i, v in enumerate(newlist):
+-            newlist[i] = (sympify(other) * newlist[i][0], newlist[i][1])
++            newlist[i] = (other * newlist[i][0], newlist[i][1])
+         return Vector(newlist)
+ 
+     def __ne__(self, other):
+diff --git a/sympy/vector/basisdependent.py b/sympy/vector/basisdependent.py
+index 4252c4aadc..2f2a201ccb 100755
+--- a/sympy/vector/basisdependent.py
++++ b/sympy/vector/basisdependent.py
+@@ -263,6 +263,9 @@ def __new__(cls, *args, **options):
+         if count > 1:
+             raise ValueError("Invalid multiplication")
+         elif count == 0:
++            # Handle zero vector case
++            if zeroflag:
++                return cls.zero
+             return Mul(*args, **options)
+         # Handle zero vector case
+         if zeroflag:

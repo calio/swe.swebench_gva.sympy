@@ -160,9 +160,12 @@ class Vector(object):
 
         """
 
+        other = sympify(other)
+        if other == 0:
+            return Vector(0)
         newlist = [v for v in self.args]
         for i, v in enumerate(newlist):
-            newlist[i] = (sympify(other) * newlist[i][0], newlist[i][1])
+            newlist[i] = (other * newlist[i][0], newlist[i][1])
         return Vector(newlist)
 
     def __ne__(self, other):

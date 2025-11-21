@@ -263,6 +263,9 @@ class BasisDependentMul(BasisDependent, Mul):
         if count > 1:
             raise ValueError("Invalid multiplication")
         elif count == 0:
+            # Handle zero vector case
+            if zeroflag:
+                return cls.zero
             return Mul(*args, **options)
         # Handle zero vector case
         if zeroflag:
