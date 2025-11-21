@@ -1,0 +1,102 @@
+diff --git a/sympy/assumptions/sathandlers.py b/sympy/assumptions/sathandlers.py
+index 61d62d04cf..6723e560e2 100644
+--- a/sympy/assumptions/sathandlers.py
++++ b/sympy/assumptions/sathandlers.py
+@@ -1,6 +1,10 @@
+ from __future__ import print_function, division
+ 
+-from collections import MutableMapping, defaultdict
++try:
++    from collections.abc import MutableMapping
++except ImportError:
++    from collections import MutableMapping
++from collections import defaultdict
+ 
+ from sympy.core import (Add, Mul, Pow, Integer, Number, NumberSymbol,)
+ from sympy.core.numbers import ImaginaryUnit
+diff --git a/sympy/concrete/summations.py b/sympy/concrete/summations.py
+index 372487664c..08927a8cb4 100644
+--- a/sympy/concrete/summations.py
++++ b/sympy/concrete/summations.py
+@@ -876,6 +876,27 @@ def eval_sum(f, limits):
+     if definite and (dif < 100):
+         return eval_sum_direct(f, (i, a, b))
+     if isinstance(f, Piecewise):
++        # Check if any Piecewise condition depends on the summation variable
++        # and if so, try to simplify by checking if the condition is always true
++        # within the summation limits
++        has_i_in_cond = any(i in arg.args[1].free_symbols for arg in f.args)
++        if has_i_in_cond:
++            # Try to evaluate by substituting the summation variable with values
++            # in the range [a, b] and checking if the condition is satisfied
++            from sympy import And, Or
++            newargs = []
++            for expr, cond in f.args:
++                # Check if the condition is always true for i in [a, b]
++                # by checking if the condition is satisfied at the boundaries
++                cond_at_a = cond.subs(i, a)
++                cond_at_b = cond.subs(i, b)
++                
++                # If the condition is always true in the range, we can sum the expression
++                if cond_at_a == True and cond_at_b == True:
++                    newexpr = eval_sum(expr, limits)
++                    if newexpr is not None:
++                        return newexpr
++            return None
+         return None
+     # Try to do it symbolically. Even when the number of terms is known,
+     # this can save time when b-a is big.
+diff --git a/sympy/core/basic.py b/sympy/core/basic.py
+index b992b45c26..394c634b73 100644
+--- a/sympy/core/basic.py
++++ b/sympy/core/basic.py
+@@ -1,6 +1,9 @@
+ """Base class for all the objects in SymPy"""
+ from __future__ import print_function, division
+-from collections import Mapping
++try:
++    from collections.abc import Mapping
++except ImportError:
++    from collections import Mapping
+ 
+ from .assumptions import BasicMeta, ManagedProperties
+ from .cache import cacheit
+diff --git a/sympy/matrices/expressions/matexpr.py b/sympy/matrices/expressions/matexpr.py
+index b4d759836e..8a374fbe3a 100644
+--- a/sympy/matrices/expressions/matexpr.py
++++ b/sympy/matrices/expressions/matexpr.py
+@@ -476,10 +476,15 @@ def conjugate(self):
+         return self
+ 
+     def _entry(self, i, j):
+-        if i == j:
+-            return S.One
++        from sympy import KroneckerDelta
++        if i.is_Integer and j.is_Integer:
++            if i == j:
++                return S.One
++            else:
++                return S.Zero
+         else:
+-            return S.Zero
++            # For symbolic indices, return KroneckerDelta
++            return KroneckerDelta(i, j)
+ 
+     def _eval_determinant(self):
+         return S.One
+diff --git a/sympy/plotting/plot.py b/sympy/plotting/plot.py
+index 664602d6ba..87b607fc88 100644
+--- a/sympy/plotting/plot.py
++++ b/sympy/plotting/plot.py
+@@ -25,7 +25,10 @@
+ from __future__ import print_function, division
+ 
+ import inspect
+-from collections import Callable
++try:
++    from collections.abc import Callable
++except ImportError:
++    from collections import Callable
+ import warnings
+ import sys
+ 

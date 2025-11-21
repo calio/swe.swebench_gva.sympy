@@ -476,10 +476,15 @@ class Identity(MatrixExpr):
         return self
 
     def _entry(self, i, j):
-        if i == j:
-            return S.One
+        from sympy import KroneckerDelta
+        if i.is_Integer and j.is_Integer:
+            if i == j:
+                return S.One
+            else:
+                return S.Zero
         else:
-            return S.Zero
+            # For symbolic indices, return KroneckerDelta
+            return KroneckerDelta(i, j)
 
     def _eval_determinant(self):
         return S.One

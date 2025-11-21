@@ -876,6 +876,27 @@ def eval_sum(f, limits):
     if definite and (dif < 100):
         return eval_sum_direct(f, (i, a, b))
     if isinstance(f, Piecewise):
+        # Check if any Piecewise condition depends on the summation variable
+        # and if so, try to simplify by checking if the condition is always true
+        # within the summation limits
+        has_i_in_cond = any(i in arg.args[1].free_symbols for arg in f.args)
+        if has_i_in_cond:
+            # Try to evaluate by substituting the summation variable with values
+            # in the range [a, b] and checking if the condition is satisfied
+            from sympy import And, Or
+            newargs = []
+            for expr, cond in f.args:
+                # Check if the condition is always true for i in [a, b]
+                # by checking if the condition is satisfied at the boundaries
+                cond_at_a = cond.subs(i, a)
+                cond_at_b = cond.subs(i, b)
+                
+                # If the condition is always true in the range, we can sum the expression
+                if cond_at_a == True and cond_at_b == True:
+                    newexpr = eval_sum(expr, limits)
+                    if newexpr is not None:
+                        return newexpr
+            return None
         return None
     # Try to do it symbolically. Even when the number of terms is known,
     # this can save time when b-a is big.
