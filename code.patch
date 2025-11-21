@@ -1,0 +1,78 @@
+diff --git a/sympy/core/basic.py b/sympy/core/basic.py
+index a1bf92bde1..5c0c36e9f3 100644
+--- a/sympy/core/basic.py
++++ b/sympy/core/basic.py
+@@ -1,6 +1,10 @@
+ """Base class for all the objects in SymPy"""
+ from __future__ import print_function, division
+-from collections import Mapping, defaultdict
++try:
++    from collections.abc import Mapping
++except ImportError:
++    from collections import Mapping
++from collections import defaultdict
+ from itertools import chain
+ 
+ from .assumptions import BasicMeta, ManagedProperties
+diff --git a/sympy/core/containers.py b/sympy/core/containers.py
+index 15abd93e3a..db25b47319 100644
+--- a/sympy/core/containers.py
++++ b/sympy/core/containers.py
+@@ -14,6 +14,10 @@
+ from sympy.utilities.iterables import iterable
+ 
+ import collections
++try:
++    from collections.abc import MutableSet
++except ImportError:
++    from collections import MutableSet
+ 
+ 
+ class Tuple(Basic):
+@@ -268,7 +272,7 @@ def _sorted_args(self):
+         return tuple(sorted(self.args, key=default_sort_key))
+ 
+ 
+-class OrderedSet(collections.MutableSet):
++class OrderedSet(MutableSet):
+     def __init__(self, iterable=None):
+         if iterable:
+             self.map = collections.OrderedDict((item, None) for item in iterable)
+diff --git a/sympy/core/exprtools.py b/sympy/core/exprtools.py
+index 4e0de9ec18..016e0c842e 100644
+--- a/sympy/core/exprtools.py
++++ b/sympy/core/exprtools.py
+@@ -1176,9 +1176,13 @@ def do(expr):
+         if p.is_Add:
+             list_args = [do(a) for a in Add.make_args(p)]
+             # get a common negative (if there) which gcd_terms does not remove
+-            if all(a.as_coeff_Mul()[0] < 0 for a in list_args):
+-                cont = -cont
+-                list_args = [-a for a in list_args]
++            try:
++                if all(a.as_coeff_Mul()[0] < 0 for a in list_args):
++                    cont = -cont
++                    list_args = [-a for a in list_args]
++            except TypeError:
++                # Comparison with NaN or complex numbers is not allowed
++                pass
+             # watch out for exp(-(x+2)) which gcd_terms will change to exp(-x-2)
+             special = {}
+             for i, a in enumerate(list_args):
+diff --git a/sympy/matrices/matrices.py b/sympy/matrices/matrices.py
+index 97cde62e26..78f1654d17 100644
+--- a/sympy/matrices/matrices.py
++++ b/sympy/matrices/matrices.py
+@@ -208,7 +208,11 @@ def bareiss(mat, cumm=1):
+             def entry(i, j):
+                 ret = (pivot_val*tmp_mat[i, j + 1] - mat[pivot_pos, j + 1]*tmp_mat[i, 0]) / cumm
+                 if not ret.is_Atom:
+-                    cancel(ret)
++                    try:
++                        ret = cancel(ret)
++                    except TypeError:
++                        # Comparison with NaN or complex numbers is not allowed
++                        pass
+                 return ret
+ 
+             return sign*bareiss(self._new(mat.rows - 1, mat.cols - 1, entry), pivot_val)
