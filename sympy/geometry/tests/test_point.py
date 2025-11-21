@@ -471,3 +471,22 @@ def test_direction_cosine():
     assert p2.direction_cosine(Point3D(0, 0, 0)) == [-sqrt(3) / 3, -sqrt(3) / 3, -sqrt(3) / 3]
     assert p2.direction_cosine(Point3D(1, 1, 12)) == [0, 0, 1]
     assert p2.direction_cosine(Point3D(12, 1, 12)) == [sqrt(2) / 2, 0, sqrt(2) / 2]
+
+
+def test_point_evaluate_false():
+    """Test that Point works correctly with evaluate(False) context manager."""
+    from sympy import evaluate
+    
+    # Test with evaluate(False) context manager
+    with evaluate(False):
+        p = Point2D(1, 2)
+        assert p == Point2D(1, 2)
+    
+    # Test with S() and evaluate(False) context manager
+    with evaluate(False):
+        p = S('Point2D(Integer(1),Integer(2))')
+        assert p == Point2D(1, 2)
+    
+    # Test that imaginary coordinates are still rejected with evaluate(False)
+    with evaluate(False):
+        raises(ValueError, lambda: Point2D(1 + 2*I, 3))
