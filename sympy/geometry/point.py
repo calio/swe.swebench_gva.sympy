@@ -266,8 +266,8 @@ class Point(GeometryEntity):
         sqrt(x**2 + y**2)
 
         """
-        return sqrt(sum([(a - b)**2 for a, b in zip(
-            self.args, p.args if isinstance(p, Point) else p)]))
+        p = Point(p)
+        return sqrt(sum([(a - b)**2 for a, b in zip(self.args, p.args)]))
 
     def taxicab_distance(self, p):
         """The Taxicab Distance from self to point p.
@@ -329,6 +329,7 @@ class Point(GeometryEntity):
         Point2D(7, 3)
 
         """
+        p = Point(p)
         return Point([simplify((a + b)*S.Half) for a, b in zip(self.args, p.args)])
 
     def evalf(self, prec=None, **options):
