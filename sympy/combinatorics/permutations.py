@@ -894,20 +894,6 @@ class Permutation(Basic):
         # for convenience in case one wants to enter permutations where
         # counting starts from 1.
 
-        temp = flatten(args)
-        if has_dups(temp):
-            if is_cycle:
-                raise ValueError('there were repeated elements; to resolve '
-                'cycles use Cycle%s.' % ''.join([str(tuple(c)) for c in args]))
-            else:
-                raise ValueError('there were repeated elements.')
-        temp = set(temp)
-
-        if not is_cycle and \
-                any(i not in temp for i in range(len(temp))):
-            raise ValueError("Integers 0 through %s must be present." %
-                             max(temp))
-
         if is_cycle:
             # it's not necessarily canonical so we won't store
             # it -- use the array form instead
@@ -916,6 +902,13 @@ class Permutation(Basic):
                 c = c(*ci)
             aform = c.list()
         else:
+            temp = flatten(args)
+            if has_dups(temp):
+                raise ValueError('there were repeated elements.')
+            temp = set(temp)
+            if any(i not in temp for i in range(len(temp))):
+                raise ValueError("Integers 0 through %s must be present." %
+                                 max(temp))
             aform = list(args)
         if size and size > len(aform):
             # don't allow for truncation of permutation which
