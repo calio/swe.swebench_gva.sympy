@@ -346,6 +346,13 @@ class AbstractPythonCodePrinter(CodePrinter):
     def _print_NoneToken(self, arg):
         return 'None'
 
+    def _print_IndexedBase(self, expr):
+        return self._print(expr.label)
+
+    def _print_Indexed(self, expr):
+        base, *indices = expr.args
+        return "{}[{}]".format(self._print(base), ", ".join([self._print(ind) for ind in indices]))
+
 
 class PythonCodePrinter(AbstractPythonCodePrinter):
 

@@ -1,0 +1,56 @@
+diff --git a/sympy/printing/pycode.py b/sympy/printing/pycode.py
+index a3f0310735..20fd374453 100644
+--- a/sympy/printing/pycode.py
++++ b/sympy/printing/pycode.py
+@@ -346,6 +346,13 @@ def _print_Stream(self, strm):
+     def _print_NoneToken(self, arg):
+         return 'None'
+ 
++    def _print_IndexedBase(self, expr):
++        return self._print(expr.label)
++
++    def _print_Indexed(self, expr):
++        base, *indices = expr.args
++        return "{}[{}]".format(self._print(base), ", ".join([self._print(ind) for ind in indices]))
++
+ 
+ class PythonCodePrinter(AbstractPythonCodePrinter):
+ 
+diff --git a/sympy/printing/tests/test_pycode.py b/sympy/printing/tests/test_pycode.py
+index f1a9a37898..1ce4af14bd 100644
+--- a/sympy/printing/tests/test_pycode.py
++++ b/sympy/printing/tests/test_pycode.py
+@@ -12,6 +12,7 @@
+     MpmathPrinter, NumPyPrinter, PythonCodePrinter, pycode, SciPyPrinter
+ )
+ from sympy.utilities.pytest import raises
++from sympy.tensor.indexed import IndexedBase
+ 
+ x, y, z = symbols('x y z')
+ 
+@@ -96,3 +97,25 @@ def test_NumPyPrinter_print_seq():
+     n = NumPyPrinter()
+ 
+     assert n._print_seq(range(2)) == '(0, 1,)'
++
++
++def test_PythonCodePrinter_Indexed():
++    prntr = PythonCodePrinter()
++    i, j, k = symbols('i j k')
++    A = IndexedBase('A')
++    p = IndexedBase('p')
++
++    # Test single index
++    assert prntr.doprint(p[0]) == 'p[0]'
++    assert prntr.doprint(p[i]) == 'p[i]'
++
++    # Test multiple indices
++    assert prntr.doprint(A[i, j]) == 'A[i, j]'
++    assert prntr.doprint(A[i, j, k]) == 'A[i, j, k]'
++
++    # Test with expressions as indices
++    assert prntr.doprint(A[i+1, j*2]) == 'A[i + 1, 2*j]'
++
++    # Test in complex expressions
++    assert prntr.doprint(A[i, j] + p[0]) == 'A[i, j] + p[0]'
++    assert prntr.doprint(A[i, j] * p[i]) == 'A[i, j]*p[i]'

@@ -12,6 +12,7 @@ from sympy.printing.pycode import (
     MpmathPrinter, NumPyPrinter, PythonCodePrinter, pycode, SciPyPrinter
 )
 from sympy.utilities.pytest import raises
+from sympy.tensor.indexed import IndexedBase
 
 x, y, z = symbols('x y z')
 
@@ -96,3 +97,25 @@ def test_NumPyPrinter_print_seq():
     n = NumPyPrinter()
 
     assert n._print_seq(range(2)) == '(0, 1,)'
+
+
+def test_PythonCodePrinter_Indexed():
+    prntr = PythonCodePrinter()
+    i, j, k = symbols('i j k')
+    A = IndexedBase('A')
+    p = IndexedBase('p')
+
+    # Test single index
+    assert prntr.doprint(p[0]) == 'p[0]'
+    assert prntr.doprint(p[i]) == 'p[i]'
+
+    # Test multiple indices
+    assert prntr.doprint(A[i, j]) == 'A[i, j]'
+    assert prntr.doprint(A[i, j, k]) == 'A[i, j, k]'
+
+    # Test with expressions as indices
+    assert prntr.doprint(A[i+1, j*2]) == 'A[i + 1, 2*j]'
+
+    # Test in complex expressions
+    assert prntr.doprint(A[i, j] + p[0]) == 'A[i, j] + p[0]'
+    assert prntr.doprint(A[i, j] * p[i]) == 'A[i, j]*p[i]'
