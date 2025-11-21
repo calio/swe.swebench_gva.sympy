@@ -1,0 +1,154 @@
+diff --git a/sympy/functions/elementary/hyperbolic.py b/sympy/functions/elementary/hyperbolic.py
+index 860989f7c1..dab73e26cf 100644
+--- a/sympy/functions/elementary/hyperbolic.py
++++ b/sympy/functions/elementary/hyperbolic.py
+@@ -248,6 +248,11 @@ def _eval_is_real(self):
+         # if `im` is of the form n*pi
+         # else, check if it is a number
+         re, im = arg.as_real_imag()
++        # Avoid computing modulo if im contains Piecewise, as it can trigger
++        # PolynomialError when gcd is computed
++        from sympy.functions.elementary.piecewise import Piecewise
++        if im.has(Piecewise):
++            return None
+         return (im%pi).is_zero
+ 
+     def _eval_is_extended_real(self):
+@@ -437,6 +442,11 @@ def _eval_is_real(self):
+         # the imaginary part can be an expression like n*pi
+         # if not, check if the imaginary part is a number
+         re, im = arg.as_real_imag()
++        # Avoid computing modulo if im contains Piecewise, as it can trigger
++        # PolynomialError when gcd is computed
++        from sympy.functions.elementary.piecewise import Piecewise
++        if im.has(Piecewise):
++            return None
+         return (im%pi).is_zero
+ 
+     def _eval_is_positive(self):
+@@ -445,9 +455,14 @@ def _eval_is_positive(self):
+         # So we need sin(y)*sinh(x) = 0 which gives x=0 or y=n*pi
+         # Case 1 (y=n*pi): cosh(z) = (-1)**n * cosh(x) -> positive for n even
+         # Case 2 (x=0): cosh(z) = cos(y) -> positive when cos(y) is positive
++        from sympy.functions.elementary.piecewise import Piecewise
+         z = self.args[0]
+ 
+         x, y = z.as_real_imag()
++        # Avoid computing modulo if y contains Piecewise, as it can trigger
++        # PolynomialError when gcd is computed
++        if y.has(Piecewise):
++            return None
+         ymod = y % (2*pi)
+ 
+         yzero = ymod.is_zero
+@@ -472,9 +487,14 @@ def _eval_is_positive(self):
+ 
+ 
+     def _eval_is_nonnegative(self):
++        from sympy.functions.elementary.piecewise import Piecewise
+         z = self.args[0]
+ 
+         x, y = z.as_real_imag()
++        # Avoid computing modulo if y contains Piecewise, as it can trigger
++        # PolynomialError when gcd is computed
++        if y.has(Piecewise):
++            return None
+         ymod = y % (2*pi)
+ 
+         yzero = ymod.is_zero
+@@ -657,6 +677,12 @@ def _eval_is_real(self):
+ 
+         re, im = arg.as_real_imag()
+ 
++        # Avoid computing modulo if im contains Piecewise, as it can trigger
++        # PolynomialError when gcd is computed
++        from sympy.functions.elementary.piecewise import Piecewise
++        if im.has(Piecewise):
++            return None
++
+         # if denom = 0, tanh(arg) = zoo
+         if re == 0 and im % pi == pi/2:
+             return None
+diff --git a/sympy/functions/elementary/tests/test_hyperbolic.py b/sympy/functions/elementary/tests/test_hyperbolic.py
+index 582edd42e7..647fecac2a 100644
+--- a/sympy/functions/elementary/tests/test_hyperbolic.py
++++ b/sympy/functions/elementary/tests/test_hyperbolic.py
+@@ -1,7 +1,8 @@
+ from sympy import (symbols, Symbol, sinh, nan, oo, zoo, pi, asinh, acosh, log,
+     sqrt, coth, I, cot, E, tanh, tan, cosh, cos, S, sin, Rational, atanh, acoth,
+     Integer, O, exp, sech, sec, csch, asech, acsch, acos, asin, expand_mul,
+-    AccumBounds, im, re)
++    AccumBounds, im, re, Piecewise)
++from sympy.core.cache import clear_cache
+ 
+ from sympy.core.expr import unchanged
+ from sympy.core.function import ArgumentIndexError
+@@ -1142,3 +1143,68 @@ def test_sign_assumptions():
+     assert sech(p).is_positive is True
+     assert coth(n).is_negative is True
+     assert coth(p).is_positive is True
++
++
++def test_hyperbolic_with_piecewise_subs():
++    """Test that subs() works with hyperbolic functions containing Piecewise arguments.
++    
++    This is a regression test for issue where PolynomialError was raised when using
++    subs() on expressions like exp(sinh(Piecewise(...)/z)) with real symbols.
++    """
++    # Test with real symbols
++    x, y, z = symbols('x y z', real=True)
++    pw = Piecewise((x, y > x), (y, True))
++    
++    # Test sinh with Piecewise
++    clear_cache()
++    expr = exp(sinh(pw / z))
++    result = expr.subs({1: 1.0})
++    assert result is not None
++    
++    # Test cosh with Piecewise
++    clear_cache()
++    expr = exp(cosh(pw / z))
++    result = expr.subs({1: 1.0})
++    assert result is not None
++    
++    # Test tanh with Piecewise
++    clear_cache()
++    expr = exp(tanh(pw / z))
++    result = expr.subs({1: 1.0})
++    assert result is not None
++    
++    # Test with non-real symbols
++    x, y, z = symbols('x y z')
++    pw = Piecewise((x, y > x), (y, True))
++    
++    # Test sinh with Piecewise (non-real)
++    clear_cache()
++    expr = exp(sinh(pw / z))
++    result = expr.subs({1: 1.0})
++    assert result is not None
++    
++    # Test cosh with Piecewise (non-real)
++    clear_cache()
++    expr = exp(cosh(pw / z))
++    result = expr.subs({1: 1.0})
++    assert result is not None
++    
++    # Test tanh with Piecewise (non-real)
++    clear_cache()
++    expr = exp(tanh(pw / z))
++    result = expr.subs({1: 1.0})
++    assert result is not None
++    
++    # Test without exp wrapper
++    clear_cache()
++    x, y, z = symbols('x y z', real=True)
++    pw = Piecewise((x, y > x), (y, True))
++    expr = sinh(pw / z)
++    result = expr.subs({1: 1.0})
++    assert result is not None
++    
++    # Test without division
++    clear_cache()
++    expr = exp(sinh(pw))
++    result = expr.subs({1: 1.0})
++    assert result is not None

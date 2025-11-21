@@ -1,7 +1,8 @@
 from sympy import (symbols, Symbol, sinh, nan, oo, zoo, pi, asinh, acosh, log,
     sqrt, coth, I, cot, E, tanh, tan, cosh, cos, S, sin, Rational, atanh, acoth,
     Integer, O, exp, sech, sec, csch, asech, acsch, acos, asin, expand_mul,
-    AccumBounds, im, re)
+    AccumBounds, im, re, Piecewise)
+from sympy.core.cache import clear_cache
 
 from sympy.core.expr import unchanged
 from sympy.core.function import ArgumentIndexError
@@ -1142,3 +1143,68 @@ def test_sign_assumptions():
     assert sech(p).is_positive is True
     assert coth(n).is_negative is True
     assert coth(p).is_positive is True
+
+
+def test_hyperbolic_with_piecewise_subs():
+    """Test that subs() works with hyperbolic functions containing Piecewise arguments.
+    
+    This is a regression test for issue where PolynomialError was raised when using
+    subs() on expressions like exp(sinh(Piecewise(...)/z)) with real symbols.
+    """
+    # Test with real symbols
+    x, y, z = symbols('x y z', real=True)
+    pw = Piecewise((x, y > x), (y, True))
+    
+    # Test sinh with Piecewise
+    clear_cache()
+    expr = exp(sinh(pw / z))
+    result = expr.subs({1: 1.0})
+    assert result is not None
+    
+    # Test cosh with Piecewise
+    clear_cache()
+    expr = exp(cosh(pw / z))
+    result = expr.subs({1: 1.0})
+    assert result is not None
+    
+    # Test tanh with Piecewise
+    clear_cache()
+    expr = exp(tanh(pw / z))
+    result = expr.subs({1: 1.0})
+    assert result is not None
+    
+    # Test with non-real symbols
+    x, y, z = symbols('x y z')
+    pw = Piecewise((x, y > x), (y, True))
+    
+    # Test sinh with Piecewise (non-real)
+    clear_cache()
+    expr = exp(sinh(pw / z))
+    result = expr.subs({1: 1.0})
+    assert result is not None
+    
+    # Test cosh with Piecewise (non-real)
+    clear_cache()
+    expr = exp(cosh(pw / z))
+    result = expr.subs({1: 1.0})
+    assert result is not None
+    
+    # Test tanh with Piecewise (non-real)
+    clear_cache()
+    expr = exp(tanh(pw / z))
+    result = expr.subs({1: 1.0})
+    assert result is not None
+    
+    # Test without exp wrapper
+    clear_cache()
+    x, y, z = symbols('x y z', real=True)
+    pw = Piecewise((x, y > x), (y, True))
+    expr = sinh(pw / z)
+    result = expr.subs({1: 1.0})
+    assert result is not None
+    
+    # Test without division
+    clear_cache()
+    expr = exp(sinh(pw))
+    result = expr.subs({1: 1.0})
+    assert result is not None

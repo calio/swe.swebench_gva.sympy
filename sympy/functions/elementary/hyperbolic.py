@@ -248,6 +248,11 @@ class sinh(HyperbolicFunction):
         # if `im` is of the form n*pi
         # else, check if it is a number
         re, im = arg.as_real_imag()
+        # Avoid computing modulo if im contains Piecewise, as it can trigger
+        # PolynomialError when gcd is computed
+        from sympy.functions.elementary.piecewise import Piecewise
+        if im.has(Piecewise):
+            return None
         return (im%pi).is_zero
 
     def _eval_is_extended_real(self):
@@ -437,6 +442,11 @@ class cosh(HyperbolicFunction):
         # the imaginary part can be an expression like n*pi
         # if not, check if the imaginary part is a number
         re, im = arg.as_real_imag()
+        # Avoid computing modulo if im contains Piecewise, as it can trigger
+        # PolynomialError when gcd is computed
+        from sympy.functions.elementary.piecewise import Piecewise
+        if im.has(Piecewise):
+            return None
         return (im%pi).is_zero
 
     def _eval_is_positive(self):
@@ -445,9 +455,14 @@ class cosh(HyperbolicFunction):
         # So we need sin(y)*sinh(x) = 0 which gives x=0 or y=n*pi
         # Case 1 (y=n*pi): cosh(z) = (-1)**n * cosh(x) -> positive for n even
         # Case 2 (x=0): cosh(z) = cos(y) -> positive when cos(y) is positive
+        from sympy.functions.elementary.piecewise import Piecewise
         z = self.args[0]
 
         x, y = z.as_real_imag()
+        # Avoid computing modulo if y contains Piecewise, as it can trigger
+        # PolynomialError when gcd is computed
+        if y.has(Piecewise):
+            return None
         ymod = y % (2*pi)
 
         yzero = ymod.is_zero
@@ -472,9 +487,14 @@ class cosh(HyperbolicFunction):
 
 
     def _eval_is_nonnegative(self):
+        from sympy.functions.elementary.piecewise import Piecewise
         z = self.args[0]
 
         x, y = z.as_real_imag()
+        # Avoid computing modulo if y contains Piecewise, as it can trigger
+        # PolynomialError when gcd is computed
+        if y.has(Piecewise):
+            return None
         ymod = y % (2*pi)
 
         yzero = ymod.is_zero
@@ -656,6 +676,12 @@ class tanh(HyperbolicFunction):
             return True
 
         re, im = arg.as_real_imag()
+
+        # Avoid computing modulo if im contains Piecewise, as it can trigger
+        # PolynomialError when gcd is computed
+        from sympy.functions.elementary.piecewise import Piecewise
+        if im.has(Piecewise):
+            return None
 
         # if denom = 0, tanh(arg) = zoo
         if re == 0 and im % pi == pi/2:
