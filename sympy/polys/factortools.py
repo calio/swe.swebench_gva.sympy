@@ -1151,18 +1151,39 @@ def dmp_ext_factor(f, u, K):
 
     factors = dmp_factor_list_include(r, u, K.dom)
 
-    if len(factors) == 1:
+    H = dmp_raise([K.one, s*K.unit], u, 0, K)
+
+    for i, (factor, _) in enumerate(factors):
+        h = dmp_convert(factor, u, K.dom, K)
+        h, _, g = dmp_inner_gcd(h, g, u, K)
+        h = dmp_compose(h, H, u, K)
+        factors[i] = h
+
+    if not factors:
         factors = [f]
-    else:
-        H = dmp_raise([K.one, s*K.unit], u, 0, K)
 
-        for i, (factor, _) in enumerate(factors):
-            h = dmp_convert(factor, u, K.dom, K)
-            h, _, g = dmp_inner_gcd(h, g, u, K)
-            h = dmp_compose(h, H, u, K)
-            factors[i] = h
-
-    return lc, dmp_trial_division(F, factors, u, K)
+    result = dmp_trial_division(F, factors, u, K)
+    
+    # Check if there's a remaining quotient after trial division
+    from sympy.polys.densebasic import dmp_one_p
+    
+    # Compute the product of all factors with their multiplicities
+    f_prod = F
+    for factor, k in result:
+        for _ in range(k):
+            q, r = dmp_div(f_prod, factor, u, K)
+            if dmp_zero_p(r, u):
+                f_prod = q
+            else:
+                break
+    
+    # If there's a remaining quotient, recursively factor it
+    if not dmp_one_p(f_prod, u, K):
+        # Recursively factor the remaining quotient
+        lc_rem, factors_rem = dmp_ext_factor(f_prod, u, K)
+        result.extend(factors_rem)
+    
+    return lc, _sort_factors(result)
 
 
 def dup_gf_factor(f, K):
